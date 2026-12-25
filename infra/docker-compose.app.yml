@@ -1,0 +1,24 @@
+# Use junto com docker-compose.evolution.yml (ver docs/DEPLOY.md).
+services:
+  app:
+    build:
+      context: ..
+      args:
+        NEXT_PUBLIC_SUPABASE_URL: ${NEXT_PUBLIC_SUPABASE_URL}
+        NEXT_PUBLIC_SUPABASE_ANON_KEY: ${NEXT_PUBLIC_SUPABASE_ANON_KEY}
+        NEXT_PUBLIC_SITE_URL: ${NEXT_PUBLIC_SITE_URL}
+    image: san-seminovos-app
+    restart: unless-stopped
+    ports: ["127.0.0.1:${APP_PORT:-3000}:3000"]
+    env_file: ["${ENV_FILE:-../.env.production}"]
+    environment:
+      EVOLUTION_API_URL: http://evolution:8080
+      EVOLUTION_WEBHOOK_URL: http://app:3000
+  worker:
+    image: san-seminovos-app
+    restart: unless-stopped
+    command: ["node", "scripts/worker.mjs"]
+    environment:
+      CRON_SECRET: ${CRON_SECRET}
+      WORKER_TARGET: http://app:3000
+    depends_on: [app]

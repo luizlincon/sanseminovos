@@ -1,0 +1,57 @@
+import "server-only";
+import { CIDADES, distancia } from "./cidades";
+import { publico } from "./supabase/server";
+
+export type Filtros = Partial<Record<"q" | "tipo" | "marca" | "de" | "ate" | "anode" | "anoate" | "km" | "cidade" | "vendedor" | "ordem" | "perto" | "pagina", string>>;
+export const ORDENS: Record<string, string> = {
+  "": "Mais recentes", menor: "Menor preço", maior: "Maior preço", km: "Menor km", ano: "Ano mais novo", distancia: "Distância",
+};
+const POR_PAGINA = 24;
+const n = (v?: string) => (v && /^\d+$/.test(v.replace(/\./g, "")) ? Number(v.replace(/\./g, "")) : null);
+/** Remove caracteres que têm significado no filtro do PostgREST. */
+export const limpar = (s: string) => s.replace(/[,()%*\\_:."']/g, " ").trim().slice(0, 60);
+
+export async function buscar(f: Filtros, campos: string) {
+  const sb = publico();
+  let q = sb.from("anuncios").select(campos, { count: "exact" }).eq("status", "ativo");
+  if (f.tipo === "carro" || f.tipo === "moto") q = q.eq("tipo", f.tipo);
+  if (f.marca) q = q.eq("marca", f.marca);
+  if (f.cidade) q = q.eq("cidade", f.cidade);
+  if (f.vendedor === "loja" || f.vendedor === "autonomo") q = q.eq("vendedores.tipo", f.vendedor);
+  if (n(f.de) != null) q = q.gte("preco", n(f.de)!);
+  if (n(f.ate) != null) q = q.lte("preco", n(f.ate)!);
+  if (n(f.anode) != null) q = q.gte("ano", n(f.anode)!);
+  if (n(f.anoate) != null) q = q.lte("ano", n(f.anoate)!);
+  if (n(f.km) != null) q = q.lte("km", n(f.km)!);
+  const termos = limpar(f.q ?? "").split(/\s+/).filter(Boolean).slice(0, 5);
+  for (const t of termos) {
+    const { data: lojas } = await sb.from("vendedores").select("id").ilike("nome_publico", `%${t}%`).limit(20);
+    const ors = ["marca", "modelo", "versao", "cidade"].map((c) => `${c}.ilike.%${t}%`);
+    if (lojas?.length) ors.push(`vendedor_id.in.(${lojas.map((l) => l.id).join(",")})`);
+    q = q.or(ors.join(","));
+  }
+  const pagina = Math.min(Math.max(n(f.pagina) ?? 1, 1), 1000);
+  const inicio = (pagina - 1) * POR_PAGINA;
+  const perto = f.perto?.split(",").map(Number);
+  const porDistancia = f.ordem === "distancia" && perto?.length === 2 && perto.every(Number.isFinite);
+
+  if (f.ordem === "menor") q = q.order("preco");
+  else if (f.ordem === "maior") q = q.order("preco", { ascending: false });
+  else if (f.ordem === "km") q = q.order("km");
+  else if (f.ordem === "ano") q = q.order("ano", { ascending: false });
+  else q = q.order("publicado_em", { ascending: false });
+  q = q.order("id");
+  // distância: ordena em memória (volume de uma cidade)
+  const { data, count, error } = await (porDistancia ? q.limit(1000) : q.range(inicio, inicio + POR_PAGINA - 1));
+  if (error && error.code !== "PGRST103") throw new Error("Falha na busca");
+  let itens = (data ?? []) as unknown as { cidade: string }[];
+  if (porDistancia) {
+    const de = perto as [number, number];
+    const d = (c: string) => (CIDADES[c] ? distancia(de, CIDADES[c]) : 99);
+    itens = [...itens].sort((a, b) => d(a.cidade) - d(b.cidade)).slice(inicio, inicio + POR_PAGINA);
+  }
+  const { data: m } = await sb.from("anuncios").select("marca").eq("status", "ativo").limit(1000);
+  const marcas = [...new Set((m ?? []).map((x) => x.marca as string))].sort();
+  const total = count ?? 0;
+  return { itens, total, pagina, paginas: Math.ceil(total / POR_PAGINA), marcas };
+}

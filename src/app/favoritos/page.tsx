@@ -1,0 +1,16 @@
+import Link from "next/link";
+import CardAnuncio, { CAMPOS_CARD, type Card } from "@/components/CardAnuncio";
+import { exigirLogin } from "@/lib/sessao";
+
+export default async function Favoritos() {
+  const { sb } = await exigirLogin();
+  const { data } = await sb.from("favoritos").select(`anuncios(${CAMPOS_CARD}, status)`).order("criado_em", { ascending: false });
+  const itens = (data ?? []).map((f) => f.anuncios as unknown as (Card & { status: string }) | null).filter((a): a is Card & { status: string } => a?.status === "ativo");
+  return (
+    <>
+      <h1 className="mb-4">Favoritos</h1>
+      {itens.length ? <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{itens.map((a) => <CardAnuncio key={a.id} a={a} />)}</div>
+        : <p className="card">Você ainda não salvou nenhum veículo. <Link href="/" className="underline">Ver anúncios</Link></p>}
+    </>
+  );
+}
