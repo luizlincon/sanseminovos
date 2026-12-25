@@ -8,7 +8,7 @@ export const prefSchema = z.object({
   preco_min: valor,
   preco_max: valor,
   ano_min: z.coerce.number().int().min(1950).max(2100).optional().catch(undefined),
-  cambio: z.enum(["Manual", "Automático"]).optional().catch(undefined),
+  cambio: z.enum(["manual", "automatico"]).optional().catch(undefined),
   marcas: z.array(z.string().max(40)).max(10).optional().catch(undefined),
 });
 export type Preferencias = z.infer<typeof prefSchema>;

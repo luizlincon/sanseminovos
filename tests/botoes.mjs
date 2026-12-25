@@ -239,6 +239,15 @@ await passo("cliente: consentimento, fila de mensagem, cancelar, parar, etiqueta
   await regra.getByRole("button", { name: "Salvar regra" }).click();
   await regra.getByText("ligada", { exact: true }).waitFor({ state: "detached" });
 
+  await botao(lojista, "Conectar por QR Code").click();
+  await lojista.getByAltText("QR Code para conectar o WhatsApp").waitFor({ timeout: 40000 });
+  await lojista.reload();
+  await lojista.getByLabel("Máximo por hora").fill("5");
+  await lojista.locator("form").filter({ has: lojista.getByLabel("Máximo por hora") }).getByRole("button", { name: "Salvar" }).click();
+  await lojista.waitForTimeout(1500);
+  await lojista.reload();
+  afirmar((await lojista.getByLabel("Máximo por hora").inputValue()) === "5", "limite não foi salvo");
+
   await lojista.goto(`${BASE}/painel/crm/novo`);
   await lojista.getByLabel("Nome", { exact: true }).fill(`Diego Teste ${run}`);
   await lojista.getByLabel("WhatsApp com DDD").fill(`616${run}44`);
@@ -249,9 +258,9 @@ await passo("cliente: consentimento, fila de mensagem, cancelar, parar, etiqueta
   await lojista.getByLabel("Modelo aprovado").selectOption({ label: `Retorno ${run}` });
   await lojista.getByRole("checkbox", { name: "Revisei e aprovo este envio" }).check();
   await botao(lojista, "Colocar na fila").click();
-  await ver(lojista, /na fila/);
+  await ver(lojista, /Na fila\. Sai no horário/);
   await botao(lojista, "Cancelar").click();
-  await ver(lojista, /cancelado/);
+  await ver(lojista, /cancelado ·/);
   await lojista.getByLabel("Nova etiqueta").fill("temp");
   await botao(lojista, "Adicionar").click();
   await botao(lojista, "Remover etiqueta").click();
@@ -271,9 +280,9 @@ await passo("cliente: consentimento, fila de mensagem, cancelar, parar, etiqueta
   await lojista.getByText("Pedido do titular (LGPD)").click();
   await lojista.getByLabel(/digite APAGAR/).fill("apaga");
   await botao(lojista, "Apagar cliente").click();
-  await ver(lojista, /APAGAR/);
+  await ver(lojista, "Digite APAGAR para confirmar.");
+  await lojista.reload(); // volta com o quadro fechado, como o usuário veria
   await lojista.getByText("Pedido do titular (LGPD)").click();
-  if (!(await lojista.getByLabel(/digite APAGAR/).isVisible())) await lojista.getByText("Pedido do titular (LGPD)").click();
   await lojista.getByLabel(/digite APAGAR/).fill("APAGAR");
   await botao(lojista, "Apagar cliente").click();
   await lojista.waitForURL(/painel\/crm$/);

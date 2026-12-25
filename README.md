@@ -40,3 +40,9 @@ Crie a conta pelo site e rode `npm run admin -- email@dominio`.
 - Regras de negócio e permissões: `supabase/migrations/`
 
 Veja `docs/ARQUITETURA.md` e `docs/DEPLOY.md`.
+
+## Recursos e testes de tela
+
+Chat com o comprador, assistente do vendedor (regras, sem IA paga), loja digital em /loja/<endereço>, busca por raio, Para você, comparador e consulta FIPE (serviço gratuito não oficial; FIPE_API_URL troca o endereço).
+
+Com o site rodando e logo após `npx supabase db reset && npm run seed`: `node tests/botoes.mjs`, `node tests/e2e.mjs`, `node tests/mobile.mjs`.

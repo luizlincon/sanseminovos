@@ -4,7 +4,7 @@ import * as acao from "@/app/acoes/crm";
 import { cancelarEnvio, enviarMensagem } from "@/app/acoes/whatsapp";
 import { Assistente } from "@/components/Assistente";
 import Botao from "@/components/Botao";
-import { camposFaltando, combinam, sugerir } from "@/lib/cerebro";
+import { camposFaltando, combinam, sugerir, ultimoContato } from "@/lib/cerebro";
 import FormCliente, { type Cliente } from "@/components/FormCliente";
 import ListaTarefas from "@/components/ListaTarefas";
 import { ETAPAS, INTERACOES, nomeEtapa, TIPOS_TAREFA } from "@/lib/crm";
@@ -26,14 +26,15 @@ export default async function Ficha({ params }: { params: Promise<{ id: string }
     sb.from("whatsapp_envios").select("id, texto, status, erro, agendado_para").eq("cliente_id", id).eq("destino", "cliente").order("criado_em", { ascending: false }).limit(10),
     sb.from("whatsapp_templates").select("id, nome").eq("vendedor_id", vendedor.id).eq("ativo", true).not("aprovado_em", "is", null),
   ]);
+  const { data: conexao } = await sb.from("whatsapp_instancias").select("status").eq("vendedor_id", vendedor.id).maybeSingle();
   const agora = new Date().getTime();
   const [{ data: estoque }, { data: chats }] = await Promise.all([
     sb.from("anuncios").select("id, marca, modelo, ano, preco").eq("vendedor_id", vendedor.id).eq("status", "ativo").limit(500),
-    sb.from("conversas").select("id, ultima_de_vendedor").eq("cliente_id", id).order("ultima_em", { ascending: false }),
+    sb.from("conversas").select("id, ultima_de_vendedor, ultima_em").eq("cliente_id", id).order("ultima_em", { ascending: false }),
   ]);
   const sugestao = sugerir(c, {
     agora,
-    ultimoContato: (inter.data ?? []).filter((i) => !["lead", "whatsapp_recebido"].includes(i.tipo))[0]?.criado_em,
+    ultimoContato: ultimoContato(inter.data ?? [], chats ?? []),
     tarefas: tarefas.data ?? [],
     chatPendente: chats?.some((x) => !x.ultima_de_vendedor),
   });
@@ -84,6 +85,7 @@ export default async function Ficha({ params }: { params: Promise<{ id: string }
           <h2>Mensagem pelo sistema</h2>
           {c.opt_out_em ? <p className="text-marca-escura">Este cliente pediu para não receber mensagens. O envio está bloqueado.</p>
             : !c.consentimento_em ? <form action={acao.registrarConsentimento.bind(null, c.id)} className="space-y-2"><p className="text-sm text-suave">Sem consentimento registrado, o sistema não envia.</p><Botao className="btn-2">O cliente autorizou contato pelo WhatsApp</Botao></form>
+            : !conexao ? <p className="text-sm text-suave">Para enviar pelo sistema, <Link href="/painel/whatsapp" className="underline">conecte seu WhatsApp</Link>. Enquanto isso, use o botão “Abrir WhatsApp”.</p>
             : (
               <form action={enviarMensagem.bind(null, c.id)} className="space-y-2">
                 <label className="rotulo">Modelo aprovado<select name="modelo" className="campo"><option value="">Escrever agora</option>{modelos.data?.map((m) => <option key={m.id} value={m.id}>{m.nome}</option>)}</select></label>

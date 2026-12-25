@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { camposFaltando, combinam, sugerir, type ClienteCerebro } from "../src/lib/cerebro";
+import { camposFaltando, combinam, sugerir, ultimoContato, type ClienteCerebro } from "../src/lib/cerebro";
 import { cnpjValido, cpfValido } from "../src/lib/documentos";
 import { numeroBR } from "../src/lib/numero";
 import { comparar, type Comparavel } from "../src/lib/comparar";
@@ -77,5 +77,12 @@ describe("para você", () => {
     expect(lerPref("{")).toBeNull();
     expect(lerPref(undefined)).toBeNull();
     expect(lerPref(JSON.stringify({ tipo: "barco" }))).toBeNull();
+  });
+});
+
+describe("último contato", () => {
+  it("conta a resposta no chat e ignora o que o cliente mandou", () => {
+    expect(ultimoContato([{ tipo: "lead", criado_em: "2026-12-03" }], [{ ultima_de_vendedor: true, ultima_em: "2026-12-02" }])).toBe("2026-12-02");
+    expect(ultimoContato([], [{ ultima_de_vendedor: false, ultima_em: "2026-12-02" }])).toBeUndefined();
   });
 });

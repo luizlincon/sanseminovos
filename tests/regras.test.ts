@@ -262,6 +262,14 @@ describe("chat, localização e loja", () => {
     expect(ok(await iniciar(comprador))).toBe(conv);
   });
 
+  it("completa o perfil de quem já era cliente sem sobrescrever", async () => {
+    const tel = "5561944445555";
+    ok(await a.c.from("clientes_crm").insert({ vendedor_id: vA, nome: "Antigo", telefone: tel, orcamento: 50000 }));
+    const outro = await usuario("antigo");
+    ok(await outro.c.rpc("iniciar_conversa", { p_anuncio: ad, p_texto: "Oi", p_telefone: tel, p_orcamento: 90000, p_pagamento: "troca", p_troca: "Gol" }));
+    expect(ok(await a.c.from("clientes_crm").select("orcamento, pagamento, troca_modelo").eq("telefone", tel))).toEqual([{ orcamento: 50000, pagamento: "troca", troca_modelo: "Gol" }]);
+  });
+
   it("terceiros não leem nem escrevem na conversa", async () => {
     for (const x of [intruso, b]) {
       expect(ok(await x.c.from("conversas").select("id").eq("id", conv))).toHaveLength(0);

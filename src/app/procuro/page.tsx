@@ -25,7 +25,7 @@ export default async function Procuro({ searchParams }: { searchParams: Promise<
           <label className="rotulo">Preço de (R$)<input name="preco_min" inputMode="numeric" defaultValue={atual?.preco_min} className="campo" /></label>
           <label className="rotulo">Até (R$)<input name="preco_max" inputMode="numeric" defaultValue={atual?.preco_max} className="campo" /></label>
           <label className="rotulo">Ano a partir de<input name="ano_min" inputMode="numeric" maxLength={4} defaultValue={atual?.ano_min} className="campo" /></label>
-          <label className="rotulo">Câmbio<select name="cambio" defaultValue={atual?.cambio ?? ""} className="campo"><option value="">Tanto faz</option><option>Manual</option><option>Automático</option></select></label>
+          <label className="rotulo">Câmbio<select name="cambio" defaultValue={atual?.cambio ?? ""} className="campo"><option value="">Tanto faz</option><option value="manual">Manual</option><option value="automatico">Automático</option></select></label>
         </div>
         {marcas.length > 0 && (
           <fieldset>

@@ -3,7 +3,7 @@ import { lerNotificacoes } from "@/app/acoes/crm";
 import Botao from "@/components/Botao";
 import ListaTarefas, { type Tarefa } from "@/components/ListaTarefas";
 import { Temperatura } from "@/components/Assistente";
-import { sugerir, type ClienteCerebro } from "@/lib/cerebro";
+import { sugerir, ultimoContato, type ClienteCerebro } from "@/lib/cerebro";
 import { ETAPAS } from "@/lib/crm";
 import { dataHora, dinheiro, waLink } from "@/lib/formato";
 import { exigirVendedor } from "@/lib/sessao";
@@ -18,13 +18,13 @@ export default async function Hoje() {
     sb.from("clientes_crm").select("*, interacoes(criado_em, tipo), tarefas_lembretes(vence_em, status), conversas(ultima_de_vendedor, ultima_em, lida_vendedor_em)").eq("vendedor_id", vendedor.id).limit(1000),
     sb.from("notificacoes").select("id, texto, cliente_id, criado_em").eq("vendedor_id", vendedor.id).is("lida_em", null).order("criado_em", { ascending: false }).limit(20),
   ]);
-  type Linha = ClienteCerebro & { id: string; telefone: string; interacoes: { criado_em: string; tipo: string }[]; tarefas_lembretes: { vence_em: string; status: string }[]; conversas: { ultima_de_vendedor: boolean }[] };
+  type Linha = ClienteCerebro & { id: string; telefone: string; interacoes: { criado_em: string; tipo: string }[]; tarefas_lembretes: { vence_em: string; status: string }[]; conversas: { ultima_de_vendedor: boolean; ultima_em: string }[] };
   const fazer = ((clientes ?? []) as unknown as Linha[]).map((c) => ({
     c,
     s: sugerir(c, {
       agora,
       // o que o próprio vendedor registrou ou enviou
-      ultimoContato: c.interacoes.filter((i) => !["lead", "whatsapp_recebido"].includes(i.tipo)).map((i) => i.criado_em).sort().at(-1),
+      ultimoContato: ultimoContato(c.interacoes, c.conversas),
       tarefas: c.tarefas_lembretes.filter((t) => t.status === "aberta"),
       chatPendente: c.conversas.some((x) => !x.ultima_de_vendedor),
     }),

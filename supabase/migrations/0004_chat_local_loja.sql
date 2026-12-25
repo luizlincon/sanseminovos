@@ -151,6 +151,12 @@ begin
       case when p_consentiu then 'Aceito que o vendedor entre em contato comigo pelo WhatsApp sobre este veículo.' end)
     returning id into cid;
     novo_cliente := true;
+  else
+    update public.clientes_crm set
+      pagamento = case when pagamento = '' and p_pagamento in ('avista','financiado','troca') then p_pagamento else pagamento end,
+      orcamento = coalesce(orcamento, case when p_orcamento between 0 and 99999999 then p_orcamento end),
+      troca_modelo = case when troca_modelo = '' then left(coalesce(p_troca,''),80) else troca_modelo end
+    where id = cid;
   end if;
   insert into public.cliente_anuncios values (v.id, cid, a.id, case when novo_cliente then 'origem' else 'perguntou' end)
     on conflict do nothing;

@@ -5,6 +5,7 @@ export type Comparavel = { preco: number | string; ano: number; km: number; camb
 export type Linha = { nome: string; valores: string[]; melhores: boolean[] };
 
 const SEM = "não informado";
+const ROTULOS: Record<string, string> = { manual: "Manual", automatico: "Automático", flex: "Flex", gasolina: "Gasolina", etanol: "Etanol", diesel: "Diesel", eletrico: "Elétrico", hibrido: "Híbrido", gnv: "GNV" };
 
 /** Marca vantagem só quando todos informaram o dado e ele difere. */
 function linha(nome: string, brutos: (number | null | undefined)[], mostrar: (n: number, i: number) => string, sentido?: "menor" | "maior"): Linha {
@@ -24,8 +25,8 @@ export function comparar(v: Comparavel[]): Linha[] {
     linha("Preço em relação à FIPE", v.map(diferenca), (n) => (Math.abs(n) < 0.05 ? "igual" : `${Math.abs(n).toFixed(1).replace(".", ",")}% ${n < 0 ? "abaixo" : "acima"}`), "menor"),
     linha("Ano", v.map((a) => a.ano), String, "maior"),
     linha("Quilometragem", v.map((a) => a.km), (n) => km(n), "menor"),
-    texto("Câmbio", v.map((a) => a.cambio)),
-    texto("Combustível", v.map((a) => a.combustivel)),
+    texto("Câmbio", v.map((a) => ROTULOS[a.cambio] ?? a.cambio)),
+    texto("Combustível", v.map((a) => ROTULOS[a.combustivel] ?? a.combustivel)),
     texto("Motor", f.map((x) => x.motor)),
     linha("Potência", f.map((x) => x.potencia_cv), (n) => `${n} cv`, "maior"),
     linha("Cilindrada", f.map((x) => x.cilindrada), (n) => `${n} cc`),

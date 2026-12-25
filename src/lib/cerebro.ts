@@ -11,6 +11,14 @@ export type Sugestao = { acao: string; motivo: string; pontos: number; mensagem:
 const dias = (agora: number, d: string) => Math.floor((agora - Date.parse(d)) / 86_400_000);
 const norm = (s: string) => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
 
+/** Último retorno do vendedor: o que ele registrou ou respondeu no chat. */
+export function ultimoContato(interacoes: { tipo: string; criado_em: string }[], chats: { ultima_de_vendedor: boolean; ultima_em: string }[]) {
+  return [
+    ...interacoes.filter((i) => !["lead", "whatsapp_recebido"].includes(i.tipo)).map((i) => i.criado_em),
+    ...chats.filter((c) => c.ultima_de_vendedor).map((c) => c.ultima_em),
+  ].sort().at(-1);
+}
+
 export function sugerir(c: ClienteCerebro, ctx: Contexto): Sugestao | null {
   if (c.etapa === "fechado" || c.etapa === "perdido") return null;
   const nome = c.nome.split(" ")[0];

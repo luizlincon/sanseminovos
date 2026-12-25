@@ -7,7 +7,10 @@ export default function CaixaChat({ conversa, total }: { conversa: string; total
   const [erro, setErro] = useState("");
   const [indo, iniciar] = useTransition();
   const fim = useRef<HTMLDivElement>(null);
-  useEffect(() => fim.current?.scrollIntoView({ block: "nearest" }), [total]);
+  // com chaves: navegadores novos devolvem uma Promise na rolagem, e o React não pode recebê-la
+  useEffect(() => {
+    fim.current?.scrollIntoView({ block: "nearest" });
+  }, [total]);
   function enviar(e: React.FormEvent) {
     e.preventDefault();
     const t = texto.trim();
