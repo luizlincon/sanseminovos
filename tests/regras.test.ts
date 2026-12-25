@@ -244,3 +244,77 @@ describe("moderação", () => {
     expect(r.error?.message).toMatch(/não permitido/);
   });
 });
+
+describe("chat, localização e loja", () => {
+  let comprador: typeof admin, intruso: typeof admin, ad: string, conv: string;
+  beforeAll(async () => {
+    [comprador, intruso] = await Promise.all([usuario("comprador"), usuario("intruso")]);
+    ad = (await anuncio(a.c, vA)).id;
+    ok(await publicar(a.c, ad));
+  });
+  const iniciar = (u: typeof admin, extra: object = {}) => u.c.rpc("iniciar_conversa", { p_anuncio: ad, p_texto: "Ainda disponível?", p_telefone: "61933332222", p_orcamento: 80000, p_pagamento: "financiado", ...extra });
+
+  it("primeira mensagem cria conversa, cliente no CRM e saudação", async () => {
+    ok(await a.c.from("vendedores").update({ saudacao_chat: "Oi! Já vamos responder." }).eq("id", vA));
+    conv = ok(await iniciar(comprador)) as string;
+    expect(ok(await comprador.c.from("mensagens").select("texto, automatica").eq("conversa_id", conv).order("id"))).toEqual([{ texto: "Ainda disponível?", automatica: false }, { texto: "Oi! Já vamos responder.", automatica: true }]);
+    expect(ok(await a.c.from("clientes_crm").select("orcamento, pagamento, consentimento_em").eq("telefone", "5561933332222"))).toEqual([{ orcamento: 80000, pagamento: "financiado", consentimento_em: null }]);
+    expect(ok(await iniciar(comprador))).toBe(conv);
+  });
+
+  it("terceiros não leem nem escrevem na conversa", async () => {
+    for (const x of [intruso, b]) {
+      expect(ok(await x.c.from("conversas").select("id").eq("id", conv))).toHaveLength(0);
+      expect(ok(await x.c.from("mensagens").select("id").eq("conversa_id", conv))).toHaveLength(0);
+      expect((await x.c.rpc("enviar_chat", { p_conversa: conv, p_texto: "oi" })).error).toBeTruthy();
+    }
+    expect((await anon.from("mensagens").select("id")).error).toBeTruthy();
+    expect((await comprador.c.from("mensagens").insert({ conversa_id: conv, de_vendedor: true, texto: "fingindo ser a loja" })).error).toBeTruthy();
+    expect((await iniciar(a)).error?.message).toMatch(/seu/);
+  });
+
+  it("os dois lados conversam e há limite contra spam", async () => {
+    ok(await a.c.rpc("enviar_chat", { p_conversa: conv, p_texto: "Disponível sim" }));
+    expect(ok(await a.c.from("conversas").select("ultima_de_vendedor").eq("id", conv).single())).toEqual({ ultima_de_vendedor: true });
+    const r = [];
+    for (let i = 0; i < 25; i++) r.push(await comprador.c.rpc("enviar_chat", { p_conversa: conv, p_texto: "x" }));
+    expect(r.some((x) => /Muitas/.test(x.error?.message ?? ""))).toBe(true);
+  });
+
+  it("busca por raio a partir de um ponto", async () => {
+    ok(await a.c.from("anuncios").update({ lat: -15.8333, lng: -48.0571 }).eq("id", ad));
+    expect(ok(await anon.from("anuncios").select("lat, lng").eq("id", ad).single())).toEqual({ lat: -15.83, lng: -48.06 });
+    const perto = async (raio: number) => (ok(await anon.rpc("anuncios_perto", { p_lat: -15.83, p_lng: -48.06, p_raio: raio })) as { id: string }[]).some((x) => x.id === ad);
+    expect(await perto(5)).toBe(true);
+    const longe = async (raio: number) => (ok(await anon.rpc("anuncios_perto", { p_lat: -16.68, p_lng: -49.25, p_raio: raio })) as { id: string }[]).some((x) => x.id === ad);
+    expect(await longe(100)).toBe(false);
+    expect(await longe(300)).toBe(true);
+  });
+
+  it("endereço da loja é único e validado", async () => {
+    expect((await a.c.rpc("alterar_endereco_loja", { p_slug: "Com Espaço" })).error).toBeTruthy();
+    ok(await a.c.rpc("alterar_endereco_loja", { p_slug: "loja-a-" + run }));
+    expect((await auto.c.rpc("alterar_endereco_loja", { p_slug: "loja-a-" + run })).error?.message).toMatch(/em uso/);
+    expect((await anon.rpc("alterar_endereco_loja", { p_slug: "x-y-z" })).error).toBeTruthy();
+    expect((await a.c.rpc("limitar_acao", { p_chave: "x", p_max: 1, p_segundos: 1 })).error).toBeTruthy();
+  });
+
+  it("apagar o cliente apaga a conversa dele", async () => {
+    const c = ok(await a.c.from("clientes_crm").select("id").eq("telefone", "5561933332222").single()) as { id: string };
+    ok(await a.c.rpc("apagar_cliente", { p_cliente: c.id }));
+    expect(ok(await comprador.c.from("conversas").select("id").eq("id", conv))).toHaveLength(0);
+  });
+});
+
+describe("FIPE e ficha", () => {
+  it("o vendedor não grava valor FIPE e a troca de veículo apaga a referência", async () => {
+    const ad = (await anuncio(a.c, vA)).id;
+    expect((await a.c.from("anuncios").update({ fipe_valor: 1 }).eq("id", ad)).error).toBeTruthy();
+    ok(await srv.from("anuncios").update({ fipe_valor: 50000, fipe_mes: "teste" }).eq("id", ad));
+    ok(await a.c.from("anuncios").update({ ficha: { motor: "1.0" } }).eq("id", ad));
+    expect(ok(await a.c.from("anuncios").select("fipe_valor").eq("id", ad).single())).toEqual({ fipe_valor: 50000 });
+    ok(await a.c.from("anuncios").update({ ano: 2015 }).eq("id", ad));
+    expect(ok(await a.c.from("anuncios").select("fipe_valor").eq("id", ad).single())).toEqual({ fipe_valor: null });
+    expect((await a.c.from("anuncios").update({ ficha: [1] }).eq("id", ad)).error).toBeTruthy();
+  });
+});

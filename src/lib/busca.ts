@@ -1,19 +1,29 @@
 import "server-only";
-import { CIDADES, distancia } from "./cidades";
+import { distancia } from "./cidades";
+import { numeroBR } from "./numero";
 import { publico } from "./supabase/server";
 
-export type Filtros = Partial<Record<"q" | "tipo" | "marca" | "de" | "ate" | "anode" | "anoate" | "km" | "cidade" | "vendedor" | "ordem" | "perto" | "pagina", string>>;
+export type Filtros = Partial<Record<"q" | "tipo" | "marca" | "de" | "ate" | "anode" | "anoate" | "km" | "cidade" | "vendedor" | "ordem" | "perto" | "raio" | "pagina", string>>;
 export const ORDENS: Record<string, string> = {
   "": "Mais recentes", menor: "Menor preço", maior: "Maior preço", km: "Menor km", ano: "Ano mais novo", distancia: "Distância",
 };
+export const RAIOS = [5, 10, 25, 50, 100, 300];
+export const RAIO_PADRAO = 50;
 const POR_PAGINA = 24;
-const n = (v?: string) => (v && /^\d+$/.test(v.replace(/\./g, "")) ? Number(v.replace(/\./g, "")) : null);
+const n = (v?: string) => (v ? numeroBR(v) : null);
 /** Remove caracteres que têm significado no filtro do PostgREST. */
 export const limpar = (s: string) => s.replace(/[,()%*\\_:."']/g, " ").trim().slice(0, 60);
 
 export async function buscar(f: Filtros, campos: string) {
   const sb = publico();
-  let q = sb.from("anuncios").select(campos, { count: "exact" }).eq("status", "ativo");
+  const perto = f.perto?.split(",").map(Number);
+  const de = perto?.length === 2 && perto.every(Number.isFinite) && Math.abs(perto[0]) <= 90 ? (perto as [number, number]) : null;
+  const raio = RAIOS.includes(Number(f.raio)) ? Number(f.raio) : RAIO_PADRAO;
+  const colunas = `${campos}, lat, lng, publicado_em`;
+  let q = (de
+    ? sb.rpc("anuncios_perto", { p_lat: de[0], p_lng: de[1], p_raio: raio }, { count: "exact" }).select(colunas)
+    : sb.from("anuncios").select(colunas, { count: "exact" })
+  ).eq("status", "ativo");
   if (f.tipo === "carro" || f.tipo === "moto") q = q.eq("tipo", f.tipo);
   if (f.marca) q = q.eq("marca", f.marca);
   if (f.cidade) q = q.eq("cidade", f.cidade);
@@ -32,8 +42,7 @@ export async function buscar(f: Filtros, campos: string) {
   }
   const pagina = Math.min(Math.max(n(f.pagina) ?? 1, 1), 1000);
   const inicio = (pagina - 1) * POR_PAGINA;
-  const perto = f.perto?.split(",").map(Number);
-  const porDistancia = f.ordem === "distancia" && perto?.length === 2 && perto.every(Number.isFinite);
+  const porDistancia = f.ordem === "distancia" && !!de;
 
   if (f.ordem === "menor") q = q.order("preco");
   else if (f.ordem === "maior") q = q.order("preco", { ascending: false });
@@ -44,14 +53,14 @@ export async function buscar(f: Filtros, campos: string) {
   // distância: ordena em memória (volume de uma cidade)
   const { data, count, error } = await (porDistancia ? q.limit(1000) : q.range(inicio, inicio + POR_PAGINA - 1));
   if (error && error.code !== "PGRST103") throw new Error("Falha na busca");
-  let itens = (data ?? []) as unknown as { cidade: string }[];
-  if (porDistancia) {
-    const de = perto as [number, number];
-    const d = (c: string) => (CIDADES[c] ? distancia(de, CIDADES[c]) : 99);
-    itens = [...itens].sort((a, b) => d(a.cidade) - d(b.cidade)).slice(inicio, inicio + POR_PAGINA);
-  }
+  let itens = ((data ?? []) as unknown as { id: string; lat: number; lng: number }[]).map((a) => ({
+    ...a,
+    // distância aproximada em km (graus * 111,2)
+    distancia: de ? distancia(de, [a.lat, a.lng]) * 111.2 : undefined,
+  }));
+  if (porDistancia) itens = itens.sort((a, b) => a.distancia! - b.distancia!).slice(inicio, inicio + POR_PAGINA);
   const { data: m } = await sb.from("anuncios").select("marca").eq("status", "ativo").limit(1000);
   const marcas = [...new Set((m ?? []).map((x) => x.marca as string))].sort();
   const total = count ?? 0;
-  return { itens, total, pagina, paginas: Math.ceil(total / POR_PAGINA), marcas };
+  return { itens, total, pagina, paginas: Math.ceil(total / POR_PAGINA), marcas, raio: de ? raio : null };
 }

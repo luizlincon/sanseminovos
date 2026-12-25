@@ -4,12 +4,13 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { TEXTO_CONSENTIMENTO_BALCAO } from "@/lib/crm";
 import { digitos } from "@/lib/documentos";
+import { numeroBR } from "@/lib/numero";
 import { deLocal } from "@/lib/formato";
 import { conferir, exigirVendedor, voltar } from "@/lib/sessao";
 
 const uuid = (v: unknown) => z.uuid().parse(v);
 const txt = (max: number) => z.string().trim().max(max).default("");
-const valor = z.string().default("").transform((s) => (s.trim() ? Number(s.replace(/[^\d,]/g, "").replace(",", ".")) : null)).pipe(z.number().max(99_999_999).nullable());
+const valor = z.string().default("").transform(numeroBR).pipe(z.number().max(99_999_999).nullable());
 const esquema = z.object({
   nome: z.string().trim().min(1).max(120), telefone: z.string().transform(digitos).pipe(z.string().min(10).max(13)),
   email: z.union([z.literal(""), z.email()]).default(""), interesse: txt(160), orcamento: valor,

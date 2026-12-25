@@ -5,7 +5,9 @@ import { after } from "next/server";
 import { cache } from "react";
 import { denunciar, favoritar } from "@/app/acoes/publico";
 import { TEXTO_CONSENTIMENTO } from "@/lib/textos";
+import { iniciarChat } from "@/app/acoes/chat";
 import Botao from "@/components/Botao";
+import { lerFicha } from "@/lib/ficha";
 import { selo } from "@/components/CardAnuncio";
 import Compartilhar from "@/components/Compartilhar";
 import Contato from "@/components/Contato";
@@ -38,6 +40,7 @@ export default async function Anuncio({ params }: P) {
   after(async () => { await servico().rpc("contar_visualizacao", { p_anuncio: a.id }); });
   const { sb, user } = await usuario();
   const favorito = user ? !!(await sb.from("favoritos").select("anuncio_id").eq("anuncio_id", a.id).maybeSingle()).data : false;
+  const telefone = user ? ((await sb.from("usuarios").select("telefone").eq("id", user.id).single()).data?.telefone ?? "").replace(/^55/, "") : "";
   const titulo = `${a.marca} ${a.modelo} ${a.versao}`.trim();
   const fotos = [...a.fotos_anuncio].sort((x, y) => Number(y.capa) - Number(x.capa) || x.ordem - y.ordem).map((f) => fotoUrl(f.path));
   const v = a.vendedores;
@@ -59,6 +62,25 @@ export default async function Anuncio({ params }: P) {
           </div>
           <Contato anuncio={a.id} consentimento={TEXTO_CONSENTIMENTO}
             link={waLink(v.whatsapp, `Olá! Vi o ${titulo} ${a.ano} no site (cód. ${a.codigo}). Ainda está disponível?`)} />
+          <details>
+            <summary className="btn-2 w-full list-none">Conversar pelo chat</summary>
+            {user ? (
+              <form action={iniciarChat.bind(null, a.id)} className="space-y-3 pt-3">
+                <label className="rotulo">Mensagem<textarea name="texto" required maxLength={1000} rows={3} defaultValue={`Olá! O ${titulo} ${a.ano} ainda está disponível?`} className="campo" /></label>
+                <label className="rotulo">Seu WhatsApp com DDD<input name="telefone" inputMode="tel" autoComplete="tel" defaultValue={telefone} required className="campo" /></label>
+                <div className="grid grid-cols-2 gap-2">
+                  <label className="rotulo">Pagamento<select name="pagamento" className="campo"><option value="">A combinar</option><option value="avista">À vista</option><option value="financiado">Financiado</option><option value="troca">Com troca</option></select></label>
+                  <label className="rotulo">Orçamento (R$)<input name="orcamento" inputMode="decimal" className="campo" /></label>
+                </div>
+                <label className="rotulo">Carro na troca (se tiver)<input name="troca" maxLength={80} className="campo" /></label>
+                <label className="flex min-h-11 items-center gap-3 text-sm"><input type="checkbox" name="consentiu" className="size-5 shrink-0" />{TEXTO_CONSENTIMENTO}</label>
+                <Botao className="btn-1 w-full">Enviar mensagem</Botao>
+              </form>
+            ) : (
+              <p className="pt-3 text-sm"><Link className="underline" href={`/entrar?volta=/anuncio/${a.id}`}>Entre ou crie sua conta</Link> para conversar pelo chat.</p>
+            )}
+          </details>
+          <Link href={`/comparar?ids=${a.id}`} className="btn-2 w-full">Comparar com outro</Link>
           <div className="flex gap-2">
             <form action={favoritar.bind(null, a.id)}><Botao className="btn-2" aria-pressed={favorito}>{favorito ? "♥ Salvo" : "♡ Favoritar"}</Botao></form>
             <Compartilhar titulo={titulo} />

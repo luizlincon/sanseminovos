@@ -32,10 +32,12 @@ if (!ok(await srv.from("vendedores").select("id").eq("user_id", loja.id)).length
     ["carro", "Fiat", "Uno", "Way (exemplo)", 2014, 118000, 28900, "Gama", "#55506b"],
   ];
   for (const [tipo, marca, modelo, versao, ano, km, preco, cidade, cor] of carros) {
-    const a = ok(await loja.c.from("anuncios").insert({ vendedor_id: v, tipo, marca, modelo, versao, ano, km, preco, cidade, cambio: "manual", combustivel: "flex", descricao: "Anúncio fictício para demonstração do sistema." }).select("id").single());
+    const a = ok(await loja.c.from("anuncios").insert({ vendedor_id: v, tipo, marca, modelo, versao, ano, km, preco, cidade, cambio: "manual", combustivel: "flex", descricao: "Anúncio fictício para demonstração do sistema.", ficha: tipo === "moto" ? { cilindrada: 160, potencia_cv: 15, itens: ["Freios ABS"] } : { motor: "1.0 (exemplo)", potencia_cv: ano > 2020 ? 82 : 70, consumo_cidade: ano > 2021 ? 13 : 12, porta_malas_l: ano > 2021 ? 303 : 280, itens: ano > 2020 ? ["Ar-condicionado", "Airbags"] : ["Ar-condicionado"] } }).select("id").single());
     for (let i = 0; i < 3; i++) {
       const path = `${a.id}/${i}.webp`;
-      ok(await srv.storage.from("fotos").upload(path, await foto(cor, `${marca} ${modelo} ${i + 1}`), { contentType: "image/webp", upsert: true }));
+      const img = await foto(cor, `${marca} ${modelo} ${i + 1}`);
+      ok(await srv.storage.from("fotos").upload(path, img, { contentType: "image/webp", upsert: true }));
+      ok(await srv.storage.from("fotos").upload(path.replace(".webp", "_m.webp"), await sharp(img).resize(640, 480).webp().toBuffer(), { contentType: "image/webp", upsert: true }));
       ok(await srv.from("fotos_anuncio").insert({ anuncio_id: a.id, path, ordem: i, capa: i === 0 }));
     }
     ok(await loja.c.from("anuncios").update({ status: "ativo" }).eq("id", a.id));

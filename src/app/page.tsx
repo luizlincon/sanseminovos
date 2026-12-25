@@ -1,7 +1,8 @@
 import Link from "next/link";
 import CardAnuncio, { CAMPOS_CARD, type Card } from "@/components/CardAnuncio";
 import PertoDeMim from "@/components/PertoDeMim";
-import { buscar, ORDENS, type Filtros } from "@/lib/busca";
+import ParaVoce from "@/components/ParaVoce";
+import { buscar, ORDENS, RAIOS, type Filtros } from "@/lib/busca";
 import { NOMES_CIDADES } from "@/lib/cidades";
 import { CIDADE_PADRAO, MARCA } from "@/lib/marca";
 import type { Metadata } from "next";
@@ -14,7 +15,7 @@ export async function generateMetadata({ searchParams }: { searchParams: Promise
 
 export default async function Busca({ searchParams }: { searchParams: Promise<Filtros> }) {
   const f = await searchParams;
-  const { itens, total, pagina, paginas, marcas } = await buscar(f, CAMPOS_CARD);
+  const { itens, total, pagina, paginas, marcas, raio } = await buscar(f, CAMPOS_CARD);
   const url = (mudancas: Partial<Filtros>) => {
     const q = new URLSearchParams();
     for (const [k, v] of Object.entries({ ...f, pagina: undefined, ...mudancas })) if (v) q.set(k, String(v));
@@ -26,7 +27,7 @@ export default async function Busca({ searchParams }: { searchParams: Promise<Fi
   const limpo = !Object.entries(f).some(([k, v]) => v && k !== "pagina");
   const sel = (nome: keyof Filtros, rotulo: string, opcoes: [string, string][]) => (
     <label className="rotulo">{rotulo}
-      <select name={nome} defaultValue={f[nome] ?? ""} className="campo">
+      <select name={nome} defaultValue={f[nome] ?? (nome === "raio" ? String(raio) : "")} className="campo">
         {opcoes.map(([v, t]) => <option key={v} value={v}>{t}</option>)}
       </select>
     </label>
@@ -57,6 +58,7 @@ export default async function Busca({ searchParams }: { searchParams: Promise<Fi
         <form action="/" key={url({})} className="mt-4 grid grid-cols-2 gap-3 md:grid-cols-4">
           {f.q && <input type="hidden" name="q" value={f.q} />}
           {f.perto && <input type="hidden" name="perto" value={f.perto} />}
+          {raio && sel("raio", "Raio", RAIOS.map((r): [string, string] => [String(r), `até ${r} km`]))}
           {sel("tipo", "Tipo", [["", "Todos"], ["carro", "Carro"], ["moto", "Moto"]])}
           {sel("marca", "Marca", [["", "Todas"], ...marcas.map((m): [string, string] => [m, m])])}
           {sel("cidade", "Cidade", [["", "Todas"], ...NOMES_CIDADES.map((c): [string, string] => [c, c])])}
@@ -68,12 +70,18 @@ export default async function Busca({ searchParams }: { searchParams: Promise<Fi
           <div className="col-span-2 flex gap-2 self-end"><button className="btn-1">Aplicar</button><Link href="/" className="btn-2">Limpar filtros</Link></div>
         </form>
       </details>
+      {!Object.values(f).some(Boolean) && <ParaVoce />}
+      {raio && (
+        <div className="mb-3 flex gap-2 overflow-x-auto pb-1" role="group" aria-label="Raio de busca">
+          {RAIOS.map((r) => chip(`${r} km`, r === raio, url({ raio: String(r) })))}
+        </div>
+      )}
       <p className="mb-3 text-sm text-suave" aria-live="polite">
         {total} {total === 1 ? "resultado" : "resultados"}
         {!limpo && <> · <Link href="/" className="underline">limpar filtros</Link></>}
       </p>
       {itens.length ? (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{(itens as Card[]).map((a) => <CardAnuncio key={a.id} a={a} />)}</div>
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{(itens as unknown as (Card & { distancia?: number })[]).map((a) => <CardAnuncio key={a.id} a={a} distancia={a.distancia} />)}</div>
       ) : (
         <div className="card py-12 text-center">
           <h2>Nada por aqui ainda</h2>

@@ -2,7 +2,9 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { acaoFoto, mudarStatus, salvarAnuncio } from "@/app/acoes/vendedor";
 import Botao from "@/components/Botao";
+import Compartilhar from "@/components/Compartilhar";
 import EnviarFotos from "@/components/EnviarFotos";
+import FichaTecnica from "@/components/FichaTecnica";
 import FormAnuncio from "@/components/FormAnuncio";
 import { fotoUrl } from "@/lib/formato";
 import { exigirVendedor } from "@/lib/sessao";
@@ -25,12 +27,12 @@ export default async function Editar({ params }: { params: Promise<{ id: string 
           {a.status === "pausado" && status("ativo", "Reativar", "btn-1")}
           {a.status === "vendido" && status("ativo", "Republicar", "btn-1")}
           {(a.status === "ativo" || a.status === "pausado") && status("vendido", "Marcar como vendido")}
-          {a.status === "ativo" && !a.em_revisao && <Link href={`/anuncio/${a.id}`} className="btn-2">Ver no site</Link>}
+          {a.status === "ativo" && !a.em_revisao && <><Link href={`/anuncio/${a.id}`} className="btn-2">Ver no site</Link><Compartilhar titulo={`${a.marca} ${a.modelo} ${a.ano}`} url={`/anuncio/${a.id}`} /></>}
         </div>
       )}
       <section className="card space-y-3">
         <h2>Fotos ({fotos.length})</h2>
-        <p className="text-sm text-suave">Mínimo de 3 fotos reais do veículo para publicar.</p>
+        <p className="text-sm text-suave">Mínimo de 3 fotos reais, com pelo menos 800x600. Sugestão: frente, traseira, as duas laterais, interior e painel. O sistema padroniza o formato sem cortar o carro.</p>
         <div className="grid grid-cols-1 gap-3 min-[430px]:grid-cols-2">
           {fotos.map((f) => (
             <div key={f.id} className="space-y-1">
@@ -45,6 +47,7 @@ export default async function Editar({ params }: { params: Promise<{ id: string 
         </div>
         <EnviarFotos anuncio={a.id} />
       </section>
+      {a.status !== "removido" && <FichaTecnica a={a} />}
       <details className="space-y-3"><summary className="min-h-11 cursor-pointer font-medium">Editar dados</summary><FormAnuncio a={a} acao={salvarAnuncio.bind(null, a.id)} /></details>
     </div>
   );

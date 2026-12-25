@@ -20,7 +20,9 @@ export default async function Entrar({ searchParams }: { searchParams: Promise<{
         <summary className="min-h-11 cursor-pointer font-medium">Criar conta grátis</summary>
         <form action={cadastrar} className="mt-3 space-y-3">
           <input type="hidden" name="volta" value={volta ?? ""} />
-          {campo("nome", "Seu nome", "text", "name")}{campo("email", "E-mail", "email", "email")}{campo("senha", "Senha (8 ou mais)", "password", "new-password")}
+          {campo("nome", "Seu nome", "text", "name")}{campo("email", "E-mail", "email", "email")}{campo("telefone", "WhatsApp com DDD", "tel", "tel")}
+          {campo("senha", "Senha (8 ou mais, com letras e números)", "password", "new-password")}{campo("confirmar", "Repita a senha", "password", "new-password")}
+          <input name="site" tabIndex={-1} autoComplete="off" aria-hidden="true" className="sr-only" />
           <label className="flex min-h-11 items-center gap-3 text-sm"><input type="checkbox" name="termos" required className="size-5" />Li e aceito a política de privacidade.</label>
           <Botao className="btn-1 w-full">Criar conta</Botao>
         </form>

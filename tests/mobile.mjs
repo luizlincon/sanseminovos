@@ -41,7 +41,7 @@ async function auditar(p, nome, url) {
         if (!b.width || !b.height || s.visibility === "hidden" || e.closest(".sr-only") || e.classList.contains("sr-only")) continue;
         if (b.right > w + 1 && !rola(e)) r.push(`sai da tela: ${rotulo(e)}`);
         if (/^(INPUT|SELECT|TEXTAREA)$/.test(e.tagName) && !/checkbox|radio|hidden|file/.test(e.type) && parseFloat(s.fontSize) < 16) r.push(`fonte ${s.fontSize} dá zoom: ${rotulo(e)}`);
-        const alvo = e.matches("button, select, summary, input:not([type=hidden]):not([type=checkbox]):not([type=radio]), textarea, a.btn-1, a.btn-2, a.chip, header a, label.btn-2, label.chip");
+        const alvo = e.matches("button, select, summary, input:not([type=hidden]):not([type=checkbox]):not([type=radio]), textarea, a.btn-1, a.btn-2, a.chip, header a, body > nav a, label.btn-2, label.chip");
         if (alvo && (b.height < 43.5 || b.width < 43.5)) r.push(`toque pequeno ${Math.round(b.width)}x${Math.round(b.height)}: ${rotulo(e)}`);
         if ((e.tagName === "BUTTON" || e.matches("a.chip, a.btn-1, a.btn-2")) && e.scrollWidth > e.clientWidth + 1) r.push(`texto cortado: ${rotulo(e)}`);
       }
@@ -63,14 +63,19 @@ const visitante = await contexto();
 const anuncio = await primeiro(visitante, "/", "/anuncio/");
 await visitante.goto(BASE + anuncio);
 const loja = await visitante.locator('main a[href^="/loja/"]').first().getAttribute("href");
-for (const [n, u] of [["busca", "/"], ["busca-vazia", "/?q=zzzz"], ["anuncio", anuncio], ["loja", loja], ["entrar", "/entrar"], ["privacidade", "/privacidade"], ["nao-encontrado", "/nada"]]) await auditar(visitante, n, u);
+for (const [n, u] of [["busca", "/"], ["busca-vazia", "/?q=zzzz"], ["anuncio", anuncio], ["loja", loja], ["entrar", "/entrar"], ["privacidade", "/privacidade"], ["nao-encontrado", "/nada"], ["procuro", "/procuro"], ["comparar-vazio", "/comparar"]]) await auditar(visitante, n, u);
 
+await visitante.goto(BASE + "/", { waitUntil: "networkidle" });
+const tres = await visitante.locator('main a[href^="/anuncio/"]').evaluateAll((as) => [...new Set(as.map((a) => a.getAttribute("href").split("/").pop()))].slice(0, 3));
+await auditar(visitante, "comparar-3", "/comparar?ids=" + tres.join(","));
 const dono = await contexto("loja@demo.test");
 const cliente = await primeiro(dono, "/painel/crm", "/painel/crm/");
 const meu = await primeiro(dono, "/painel/anuncios", "/painel/anuncios/");
 for (const [n, u] of [["hoje", "/painel"], ["funil", "/painel/crm"], ["funil-filtrado", "/painel/crm?etapa=novo"], ["cliente-novo", "/painel/crm/novo"], ["ficha", cliente],
-  ["meus-anuncios", "/painel/anuncios"], ["anuncio-novo", "/painel/anuncios/novo"], ["anuncio-editar", meu], ["whatsapp", "/painel/whatsapp"], ["favoritos", "/favoritos"], ["senha", "/redefinir-senha"]]) await auditar(dono, n, u);
+  ["meus-anuncios", "/painel/anuncios"], ["anuncio-novo", "/painel/anuncios/novo"], ["anuncio-editar", meu], ["whatsapp", "/painel/whatsapp"], ["favoritos", "/favoritos"], ["senha", "/redefinir-senha"], ["minha-loja", "/painel/loja"], ["chat-lista", "/mensagens"]]) await auditar(dono, n, u);
 
+const conversa = await dono.goto(BASE + "/mensagens").then(() => dono.locator('main a[href^="/mensagens/"]').first().getAttribute("href", { timeout: 3000 }).catch(() => null));
+if (conversa) await auditar(dono, "chat-conversa", conversa);
 const admin = await contexto("admin@demo.test");
 await auditar(admin, "admin", "/admin");
 await auditar(admin, "cadastro-vendedor", "/painel/cadastro");

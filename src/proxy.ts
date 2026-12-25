@@ -14,7 +14,7 @@ export async function proxy(req: NextRequest) {
     },
   });
   const { data } = await sb.auth.getUser();
-  if (!data.user && /^\/(painel|admin|favoritos)/.test(req.nextUrl.pathname)) {
+  if (!data.user && /^\/(painel|admin|favoritos|mensagens)/.test(req.nextUrl.pathname)) {
     const url = new URL("/entrar", req.url);
     url.searchParams.set("volta", req.nextUrl.pathname);
     return NextResponse.redirect(url);

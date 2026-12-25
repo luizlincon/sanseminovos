@@ -1,8 +1,12 @@
 "use server";
+import { createHash } from "node:crypto";
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { exigirLogin, usuario, voltar } from "@/lib/sessao";
 import { SITE } from "@/lib/marca";
+import { digitos } from "@/lib/documentos";
+import { servico } from "@/lib/supabase/server";
 
 const destino = (v: FormDataEntryValue | null) => {
   const s = String(v ?? "");
@@ -10,20 +14,41 @@ const destino = (v: FormDataEntryValue | null) => {
 };
 const cred = z.object({ email: z.email(), senha: z.string().min(8).max(72) });
 
+/** Freia força bruta e cadastro em massa, por IP (e por e-mail quando informado). */
+async function liberado(acao: string, max: number, segundos: number, extra = "") {
+  const h = await headers();
+  const ip = h.get("x-real-ip") ?? h.get("x-forwarded-for")?.split(",").pop()?.trim() ?? "local";
+  const chave = `${acao}:${createHash("sha256").update(`${ip}|${extra.toLowerCase()}`).digest("hex").slice(0, 32)}`;
+  return !(await servico().rpc("limitar_acao", { p_chave: chave, p_max: max, p_segundos: segundos })).error;
+}
+
 export async function entrar(form: FormData) {
   const p = cred.safeParse(Object.fromEntries(form));
   if (!p.success) await voltar("/entrar", "Informe e-mail e senha com 8 caracteres ou mais.", "erro");
+  if (!(await liberado("login", 10, 600, p.data!.email))) await voltar("/entrar", "Muitas tentativas. Aguarde 10 minutos.", "erro");
   const { sb } = await usuario();
   const { error } = await sb.auth.signInWithPassword({ email: p.data!.email, password: p.data!.senha });
   if (error) await voltar("/entrar", "E-mail ou senha incorretos.", "erro");
   redirect(destino(form.get("volta")));
 }
 export async function cadastrar(form: FormData) {
-  const p = cred.extend({ nome: z.string().trim().min(2).max(120), termos: z.literal("on") }).safeParse(Object.fromEntries(form));
-  if (!p.success) await voltar("/entrar", "Preencha nome, e-mail, senha (8+) e aceite os termos.", "erro");
+  if (form.get("site")) redirect("/entrar"); // campo invisível: só robô preenche
+  const p = z.object({
+    nome: z.string().trim().min(2).max(120), email: z.email(),
+    telefone: z.string().transform(digitos).pipe(z.string().min(10).max(11)),
+    senha: z.string().min(8).max(72).regex(/[A-Za-z]/).regex(/\d/),
+    confirmar: z.string(), termos: z.literal("on"),
+  }).refine((d) => d.senha === d.confirmar, { path: ["confirmar"] }).safeParse(Object.fromEntries(form));
+  if (!p.success) {
+    const campo = String(p.error.issues[0].path[0]);
+    await voltar("/entrar", { senha: "A senha precisa de 8 caracteres ou mais, com letras e números.", confirmar: "As senhas não são iguais.", telefone: "Informe o WhatsApp com DDD.", termos: "É preciso aceitar a política de privacidade." }[campo] ?? "Confira nome e e-mail.", "erro");
+  }
+  const d = p.data!;
+  if (!(await liberado("cadastro", 5, 3600))) await voltar("/entrar", "Muitos cadastros deste aparelho. Tente mais tarde.", "erro");
   const { sb } = await usuario();
-  const { data, error } = await sb.auth.signUp({ email: p.data!.email, password: p.data!.senha, options: { data: { nome: p.data!.nome }, emailRedirectTo: `${SITE}/auth/callback` } });
+  const { data, error } = await sb.auth.signUp({ email: d.email, password: d.senha, options: { data: { nome: d.nome }, emailRedirectTo: `${SITE}/auth/callback` } });
   if (error) await voltar("/entrar", "Não foi possível criar a conta. Se já tem cadastro, entre ou recupere a senha.", "erro");
+  if (data.user) await servico().from("usuarios").update({ telefone: `55${d.telefone}` }).eq("id", data.user.id);
   if (!data.session) await voltar("/entrar", "Enviamos um link de confirmação para o seu e-mail.");
   redirect(destino(form.get("volta")));
 }
@@ -38,7 +63,7 @@ export async function recuperar(form: FormData) {
 export async function redefinir(form: FormData) {
   const { sb } = await exigirLogin();
   const senha = String(form.get("senha") ?? "");
-  if (senha.length < 8 || (await sb.auth.updateUser({ password: senha })).error) await voltar("/redefinir-senha", "Use uma senha nova com pelo menos 8 caracteres.", "erro");
+  if (senha.length < 8 || !/[A-Za-z]/.test(senha) || !/\d/.test(senha) || (await sb.auth.updateUser({ password: senha })).error) await voltar("/redefinir-senha", "Use uma senha nova com 8 caracteres ou mais, com letras e números.", "erro");
   await voltar("/painel", "Senha alterada.");
 }
 export async function sair() {

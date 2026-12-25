@@ -9,6 +9,15 @@ const MARCAS = ["Chevrolet", "Volkswagen", "Fiat", "Toyota", "Hyundai", "Honda",
 /** Poucos campos por tela. Os passos ficam no mesmo formulário, nada se perde ao voltar. */
 export default function FormAnuncio({ acao, a = {}, guiado }: { acao: (f: FormData) => void; a?: Anuncio; guiado?: boolean }) {
   const [passo, setPasso] = useState(0);
+  const [local, setLocal] = useState<{ lat: string; lng: string } | null>(null);
+  const [aviso, setAviso] = useState("");
+  function localizar() {
+    setAviso("Buscando…");
+    navigator.geolocation.getCurrentPosition(
+      (p) => { setLocal({ lat: p.coords.latitude.toFixed(2), lng: p.coords.longitude.toFixed(2) }); setAviso("Localização aproximada (~1 km) salva com o anúncio."); },
+      () => setAviso("Sem permissão de localização: vamos usar o centro da cidade."),
+    );
+  }
   const ver = (n: number) => (!guiado || passo === n ? "space-y-3" : "hidden");
   function avancar(e: React.MouseEvent<HTMLButtonElement>) {
     const campos = e.currentTarget.form!.querySelectorAll<HTMLInputElement>(`[data-passo="${passo}"] input`);
@@ -35,6 +44,10 @@ export default function FormAnuncio({ acao, a = {}, guiado }: { acao: (f: FormDa
         {campo("km", "Quilometragem", { required: true, inputMode: "numeric" })}
         <label className="rotulo">Preço (R$)<input name="preco" required inputMode="decimal" defaultValue={a.preco == null ? "" : String(a.preco).replace(".", ",")} className="campo" /></label>
         {sel("cidade", "Cidade", NOMES_CIDADES.map((c) => [c, c]))}
+        <button type="button" className="btn-2 w-full" onClick={localizar}>Usar a localização atual do veículo</button>
+        {aviso && <p role="status" className="text-sm text-suave">{aviso}</p>}
+        <input type="hidden" name="lat" value={local?.lat ?? ""} />
+        <input type="hidden" name="lng" value={local?.lng ?? ""} />
       </div>
       <div data-passo="2" className={ver(2)}>
         {sel("cambio", "Câmbio", [["", "Não informar"], ["manual", "Manual"], ["automatico", "Automático"]])}

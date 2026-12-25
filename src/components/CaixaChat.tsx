@@ -1,0 +1,30 @@
+"use client";
+import { useEffect, useRef, useState, useTransition } from "react";
+import { responder } from "@/app/acoes/chat";
+
+export default function CaixaChat({ conversa, total }: { conversa: string; total: number }) {
+  const [texto, setTexto] = useState("");
+  const [erro, setErro] = useState("");
+  const [indo, iniciar] = useTransition();
+  const fim = useRef<HTMLDivElement>(null);
+  useEffect(() => fim.current?.scrollIntoView({ block: "nearest" }), [total]);
+  function enviar(e: React.FormEvent) {
+    e.preventDefault();
+    const t = texto.trim();
+    if (!t || indo) return;
+    iniciar(async () => {
+      const r = await responder(conversa, t);
+      setErro(r.erro ?? "");
+      if (!r.erro) setTexto("");
+    });
+  }
+  return (
+    <div ref={fim}>
+      {erro && <p role="alert" className="mb-2 text-sm text-marca-escura">{erro}</p>}
+      <form onSubmit={enviar} className="sticky bottom-20 flex md:bottom-2 gap-2 rounded-full border border-linha bg-white p-1.5 shadow-lg">
+        <input value={texto} onChange={(e) => setTexto(e.target.value)} maxLength={1000} placeholder="Escreva uma mensagem" aria-label="Mensagem" className="min-h-11 min-w-0 flex-1 rounded-full px-3 text-base" />
+        <button className="btn-1" disabled={indo || !texto.trim()}>Enviar</button>
+      </form>
+    </div>
+  );
+}

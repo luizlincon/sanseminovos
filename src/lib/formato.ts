@@ -9,4 +9,6 @@ export const fone = (t: string) => t.replace(/^55(\d{2})(\d{4,5})(\d{4})$/, "($1
 export const deLocal = (v: string) => new Date(`${v}:00-03:00`).toISOString();
 export const paraLocal = (s: string) => new Date(new Date(s).getTime() - 3 * 3600_000).toISOString().slice(0, 16);
 export const fotoUrl = (path: string) => `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/fotos/${path}`;
+/** Miniatura usada nas listas. */
+export const miniUrl = (path: string) => fotoUrl(path.replace(/\.webp$/, "_m.webp"));
 export const waLink = (tel: string, texto: string) => `https://wa.me/${tel}?text=${encodeURIComponent(texto)}`;

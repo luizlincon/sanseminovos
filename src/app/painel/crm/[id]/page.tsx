@@ -2,7 +2,9 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import * as acao from "@/app/acoes/crm";
 import { cancelarEnvio, enviarMensagem } from "@/app/acoes/whatsapp";
+import { Assistente } from "@/components/Assistente";
 import Botao from "@/components/Botao";
+import { camposFaltando, combinam, sugerir } from "@/lib/cerebro";
 import FormCliente, { type Cliente } from "@/components/FormCliente";
 import ListaTarefas from "@/components/ListaTarefas";
 import { ETAPAS, INTERACOES, nomeEtapa, TIPOS_TAREFA } from "@/lib/crm";
@@ -25,6 +27,16 @@ export default async function Ficha({ params }: { params: Promise<{ id: string }
     sb.from("whatsapp_templates").select("id, nome").eq("vendedor_id", vendedor.id).eq("ativo", true).not("aprovado_em", "is", null),
   ]);
   const agora = new Date().getTime();
+  const [{ data: estoque }, { data: chats }] = await Promise.all([
+    sb.from("anuncios").select("id, marca, modelo, ano, preco").eq("vendedor_id", vendedor.id).eq("status", "ativo").limit(500),
+    sb.from("conversas").select("id, ultima_de_vendedor").eq("cliente_id", id).order("ultima_em", { ascending: false }),
+  ]);
+  const sugestao = sugerir(c, {
+    agora,
+    ultimoContato: (inter.data ?? []).filter((i) => !["lead", "whatsapp_recebido"].includes(i.tipo))[0]?.criado_em,
+    tarefas: tarefas.data ?? [],
+    chatPendente: chats?.some((x) => !x.ultima_de_vendedor),
+  });
   const linha = [
     ...(inter.data ?? []).map((i) => ({ k: i.id as string, quando: i.criado_em, titulo: INTERACOES[i.tipo], texto: i.resumo })),
     ...(hist.data ?? []).map((h) => ({ k: `h${h.id}`, quando: h.criado_em, titulo: `Etapa: ${nomeEtapa(h.para)}`, texto: h.motivo ?? "" })),
@@ -33,6 +45,8 @@ export default async function Ficha({ params }: { params: Promise<{ id: string }
   return (
     <div className="grid gap-4 lg:grid-cols-2">
       <div className="space-y-4">
+        <Assistente s={sugestao} faltando={camposFaltando(c)} carros={combinam(c, estoque ?? [])} telefone={c.telefone} />
+        {chats?.[0] && <Link href={`/mensagens/${chats[0].id}`} className="btn-2 w-full">Abrir conversa do chat</Link>}
         <section className="card space-y-3">
           <h1>{c.nome}</h1>
           <p className="text-suave">{fone(c.telefone)} · {c.interesse || "sem veículo definido"}{c.orcamento && ` · até ${dinheiro(c.orcamento)}`}{c.troca_modelo && ` · troca: ${c.troca_modelo} ${c.troca_ano ?? ""}`}</p>

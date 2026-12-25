@@ -202,7 +202,9 @@ await passo("autônomo: cadastro, aprovação no admin e selo", async () => {
   const f = auto.locator("details").first();
   await f.getByLabel("Seu nome").fill("Autônomo Teste");
   await f.getByLabel("E-mail").fill(`auto${run}@demo.test`);
-  await f.getByLabel("Senha (8 ou mais)").fill("demo-local-123");
+  await f.getByLabel("WhatsApp com DDD").fill("61900000001");
+  await f.getByLabel(/^Senha/).fill("demo-local-123");
+  await f.getByLabel("Repita a senha").fill("demo-local-123");
   await f.getByRole("checkbox").check();
   await botao(auto, "Criar conta").click();
   await auto.waitForURL(/cadastro/);

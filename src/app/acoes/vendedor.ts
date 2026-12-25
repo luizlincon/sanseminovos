@@ -4,7 +4,8 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { NOMES_CIDADES } from "@/lib/cidades";
 import { cnpjValido, cpfValido, digitos } from "@/lib/documentos";
-import { salvarImagem } from "@/lib/imagem";
+import { arquivosDaFoto, hashArquivo, salvarImagem } from "@/lib/imagem";
+import { numeroBR } from "@/lib/numero";
 import { conferir, exigirLogin, exigirVendedor, msgErro, voltar } from "@/lib/sessao";
 import { servico } from "@/lib/supabase/server";
 
@@ -28,7 +29,7 @@ export async function cadastrarVendedor(form: FormData) {
   const fachada = form.get("fachada");
   if (d.tipo === "loja" && fachada instanceof File && fachada.size) {
     try {
-      const path = await salvarImagem(fachada, `fachadas/${r.data}`);
+      const path = await salvarImagem(fachada, `fachadas/${r.data}`, "capa");
       await servico().from("lojas").update({ fachada_path: path }).eq("vendedor_id", r.data);
     } catch {
       await voltar("/painel", "Cadastro enviado, mas a foto da fachada não pôde ser salva.", "erro");
@@ -42,7 +43,9 @@ const esquemaAnuncio = z.object({
   tipo: z.enum(["carro", "moto"]), marca: z.string().trim().min(2).max(40), modelo: z.string().trim().min(1).max(60), versao: txt(60),
   ano: z.coerce.number().int().min(1950).max(ano),
   km: z.string().transform(digitos).pipe(z.string().min(1)).transform(Number),
-  preco: z.string().transform((s) => Number(s.replace(/[^\d,]/g, "").replace(",", "."))).pipe(z.number().positive().max(99_999_999)),
+  preco: z.string().transform((s) => numeroBR(s) ?? 0).pipe(z.number().positive().max(99_999_999)),
+  lat: z.string().default("").transform((s) => (s ? Number(s) : null)).pipe(z.number().min(-34).max(6).nullable()),
+  lng: z.string().default("").transform((s) => (s ? Number(s) : null)).pipe(z.number().min(-75).max(-34).nullable()),
   cidade, cambio: z.enum(["", "manual", "automatico"]), combustivel: z.enum(["", "flex", "gasolina", "etanol", "diesel", "eletrico", "hibrido", "gnv"]),
   descricao: txt(3000),
 });
@@ -52,9 +55,12 @@ export async function salvarAnuncio(id: string | null, form: FormData) {
   const volta = id ? `/painel/anuncios/${id}` : "/painel/anuncios/novo";
   const p = esquemaAnuncio.safeParse(Object.fromEntries(form));
   if (!p.success) await voltar(volta, `Confira o campo “${String(p.error.issues[0].path[0])}”.`, "erro");
+  const { lat, lng, ...resto } = p.data!;
+  // sem localização nova, o banco mantém a atual ou usa o centro da cidade
+  const dados = lat != null && lng != null ? { ...resto, lat, lng } : resto;
   const r = id
-    ? await sb.from("anuncios").update(p.data!).eq("id", id).eq("vendedor_id", vendedor.id).select("id, em_revisao").single()
-    : await sb.from("anuncios").insert({ ...p.data!, vendedor_id: vendedor.id }).select("id, em_revisao").single();
+    ? await sb.from("anuncios").update(dados).eq("id", id).eq("vendedor_id", vendedor.id).select("id, em_revisao").single()
+    : await sb.from("anuncios").insert({ ...dados, vendedor_id: vendedor.id }).select("id, em_revisao").single();
   await conferir(r, volta);
   await voltar(`/painel/anuncios/${r.data!.id}`, r.data!.em_revisao ? "Salvo. O preço está bem abaixo da referência e passará por revisão." : id ? "Anúncio salvo." : "Rascunho salvo. Agora envie as fotos.");
 }
@@ -74,6 +80,9 @@ export async function enviarFoto(anuncio: string, form: FormData): Promise<{ err
   const { data: a } = await sb.from("anuncios").select("id").eq("id", z.uuid().parse(anuncio)).eq("vendedor_id", vendedor.id).maybeSingle();
   const arquivo = form.get("foto");
   if (!a || !(arquivo instanceof File)) return { erro: "Anúncio não encontrado" };
+  const hash = await hashArquivo(arquivo);
+  const { data: repetida } = await servico().from("fotos_anuncio").select("id").eq("anuncio_id", a.id).eq("hash", hash).maybeSingle();
+  if (repetida) return { erro: "Essa foto já foi enviada" };
   let path: string;
   try {
     path = await salvarImagem(arquivo, a.id);
@@ -81,9 +90,9 @@ export async function enviarFoto(anuncio: string, form: FormData): Promise<{ err
     return { erro: e instanceof Error ? e.message : "Falha ao salvar a foto" };
   }
   const { data: ult } = await servico().from("fotos_anuncio").select("ordem, capa").eq("anuncio_id", a.id).order("ordem", { ascending: false });
-  const { error } = await servico().from("fotos_anuncio").insert({ anuncio_id: a.id, path, ordem: (ult?.[0]?.ordem ?? -1) + 1, capa: !ult?.some((f) => f.capa) });
+  const { error } = await servico().from("fotos_anuncio").insert({ anuncio_id: a.id, path, hash, ordem: (ult?.[0]?.ordem ?? -1) + 1, capa: !ult?.some((f) => f.capa) });
   if (error) {
-    await servico().storage.from("fotos").remove([path]);
+    await servico().storage.from("fotos").remove(arquivosDaFoto(path));
     return { erro: msgErro(error) };
   }
   revalidatePath(`/painel/anuncios/${a.id}`);
@@ -99,7 +108,7 @@ export async function acaoFoto(anuncio: string, foto: string, acao: "apagar" | "
   if (i < 0) redirect(volta);
   if (acao === "apagar") {
     await conferir(await sb.from("fotos_anuncio").delete().eq("id", foto), volta);
-    await servico().storage.from("fotos").remove([fotos[i].path]);
+    await servico().storage.from("fotos").remove(arquivosDaFoto(fotos[i].path));
   } else if (acao === "capa") {
     await conferir(await sb.from("fotos_anuncio").update({ capa: false }).eq("anuncio_id", anuncio), volta);
     await conferir(await sb.from("fotos_anuncio").update({ capa: true }).eq("id", foto), volta);
