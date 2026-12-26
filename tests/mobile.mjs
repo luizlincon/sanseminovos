@@ -72,7 +72,7 @@ const dono = await contexto("loja@demo.test");
 const cliente = await primeiro(dono, "/painel/crm", "/painel/crm/");
 const meu = await primeiro(dono, "/painel/anuncios", "/painel/anuncios/");
 for (const [n, u] of [["hoje", "/painel"], ["funil", "/painel/crm"], ["funil-filtrado", "/painel/crm?etapa=novo"], ["cliente-novo", "/painel/crm/novo"], ["ficha", cliente],
-  ["meus-anuncios", "/painel/anuncios"], ["desempenho", "/painel/desempenho"], ["anuncio-novo", "/painel/anuncios/novo"], ["anuncio-editar", meu], ["whatsapp", "/painel/whatsapp"], ["favoritos", "/favoritos"], ["senha", "/redefinir-senha"], ["minha-loja", "/painel/loja"], ["chat-lista", "/mensagens"]]) await auditar(dono, n, u);
+  ["meus-anuncios", "/painel/anuncios"], ["desempenho", "/painel/desempenho"], ["anuncio-novo", "/painel/anuncios/novo"], ["anuncio-editar", meu], ["whatsapp", "/painel/whatsapp"], ["favoritos", "/favoritos"], ["senha", "/redefinir-senha"], ["minha-loja", "/painel/loja"], ["visitas-loja", "/painel/visitas"], ["visitas-comprador", "/visitas"], ["chat-lista", "/mensagens"]]) await auditar(dono, n, u);
 
 const conversa = await dono.goto(BASE + "/mensagens").then(() => dono.locator('main a[href^="/mensagens/"]').first().getAttribute("href", { timeout: 3000 }).catch(() => null));
 if (conversa) await auditar(dono, "chat-conversa", conversa);

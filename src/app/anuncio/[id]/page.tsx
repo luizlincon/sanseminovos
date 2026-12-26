@@ -5,6 +5,8 @@ import { cache } from "react";
 import { denunciar, favoritar } from "@/app/acoes/publico";
 import { TEXTO_CONSENTIMENTO } from "@/lib/textos";
 import { iniciarChat } from "@/app/acoes/chat";
+import { agendarVisita } from "@/app/acoes/visitas";
+import QuandoVisita from "@/components/QuandoVisita";
 import Botao from "@/components/Botao";
 import BotaoComparar from "@/components/BotaoComparar";
 import { lerFicha } from "@/lib/ficha";
@@ -71,6 +73,23 @@ export default async function Anuncio({ params }: P) {
           </div>
           <Contato anuncio={a.id} consentimento={TEXTO_CONSENTIMENTO}
             link={waLink(v.whatsapp, `Olá! Vi o ${titulo} ${a.ano} no site (cód. ${a.codigo}). Ainda está disponível?`)} />
+          {v.tipo === "loja" && v.status === "aprovado" && (
+            <details>
+              <summary className="btn-2 w-full list-none">Agendar visita na loja</summary>
+              {user ? (
+                <form action={agendarVisita.bind(null, a.id)} className="space-y-3 pt-3">
+                  <QuandoVisita />
+                  <label className="rotulo">Seu WhatsApp com DDD<Mascara tipo="telefone" name="telefone" autoComplete="tel" defaultValue={telefone} required /></label>
+                  <label className="rotulo">Observação (opcional)<input name="obs" maxLength={300} className="campo" /></label>
+                  <label className="flex min-h-11 items-center gap-3 text-sm"><input type="checkbox" name="consentiu" className="size-5 shrink-0" />{TEXTO_CONSENTIMENTO}</label>
+                  <Botao className="btn-1 w-full">Pedir visita</Botao>
+                  <p className="text-xs text-suave">De segunda a sábado, das 8h às 18h. A loja confirma o horário.</p>
+                </form>
+              ) : (
+                <p className="pt-3 text-sm"><Link className="underline" href={`/entrar?volta=/anuncio/${a.id}`}>Entre ou crie sua conta</Link> para agendar.</p>
+              )}
+            </details>
+          )}
           <details>
             <summary className="btn-2 w-full list-none">Conversar pelo chat</summary>
             {user ? (
@@ -91,7 +110,7 @@ export default async function Anuncio({ params }: P) {
           </details>
           <BotaoComparar id={a.id} tipo={a.tipo} nome={`${titulo} ${a.ano}`} />
           <Link href={`/financiamento?valor=${Math.round(Number(a.preco))}`} className="btn-2 w-full">Calcular parcelas</Link>
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2 *:flex-1 [&_button]:w-full [&_button]:whitespace-nowrap">
             <form action={favoritar.bind(null, a.id)}><Botao className="btn-2" aria-pressed={favorito}>{favorito ? "♥ Salvo" : "♡ Favoritar"}</Botao></form>
             <span data-evento="compartilhar"><Compartilhar titulo={titulo} /></span>
           </div>

@@ -12,7 +12,7 @@ export default async function Conversas() {
   return (
     <div className="mx-auto max-w-2xl space-y-3">
       <Atualizar segundos={10} />
-      <h1>Chat</h1>
+      <div className="flex items-center justify-between gap-2"><h1>Chat</h1><Link href="/visitas" className="btn-2">Minhas visitas</Link></div>
       {!data?.length && <p className="card">Nenhuma conversa ainda. <Link href="/" className="underline">Ver anúncios</Link></p>}
       {data?.map((c) => {
         const sou = c.comprador_id === user.id;

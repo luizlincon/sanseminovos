@@ -393,3 +393,92 @@ describe("loja, métricas, atendimento e agendamento", () => {
     expect(ok(await d.c.from("whatsapp_envios").select("status").eq("tarefa_id", t.id).single())).toMatchObject({ status: "cancelado" });
   });
 });
+
+describe("visitas na loja oficial", () => {
+  // próximo dia útil (seg a sáb) daqui a `dias`, na hora de Brasília pedida
+  const em = (dias: number, hora = "10:00") => {
+    const d = new Date(Date.now() + dias * 86_400_000 - 3 * 3600_000);
+    if (d.getUTCDay() === 0) d.setUTCDate(d.getUTCDate() + 1);
+    return new Date(`${d.toISOString().slice(0, 10)}T${hora}:00-03:00`).toISOString();
+  };
+  let c1: Awaited<ReturnType<typeof usuario>>, c2: typeof c1, carro: string, deAuto: string, visita: string;
+  const pedir = (u: typeof c1, anuncio: string, quando: string, tel = "61988887771") =>
+    u.c.rpc("agendar_visita", { p_anuncio: anuncio, p_quando: quando, p_telefone: tel, p_consentiu: true });
+  const ler = async () => ok(await srv.from("visitas").select("*").eq("id", visita).single()) as Record<string, string | null>;
+  const tarefa = async () => ok(await srv.from("tarefas_lembretes").select("status, titulo").eq("id", (await ler()).tarefa_id!).single()) as { status: string; titulo: string };
+
+  beforeAll(async () => {
+    [c1, c2] = await Promise.all([usuario("visitante-1"), usuario("visitante-2")]);
+    carro = (await anuncio(a.c, vA)).id;
+    ok(await publicar(a.c, carro));
+    deAuto = (await srv.from("anuncios").select("id").eq("vendedor_id", vAuto).eq("status", "ativo").limit(1).single()).data!.id as string;
+  });
+
+  it("recusa autônomo, a própria loja, horário fora da regra e gravação direta", async () => {
+    expect((await pedir(c1, deAuto, em(3))).error?.message).toMatch(/lojas oficiais/);
+    expect((await pedir(a, carro, em(3))).error?.message).toMatch(/é seu/);
+    expect((await pedir(c1, carro, new Date(Date.now() + 600_000).toISOString())).error?.message).toMatch(/antecedência/);
+    expect((await pedir(c1, carro, em(40))).error?.message).toMatch(/30 dias/);
+    expect((await pedir(c1, carro, em(3, "22:00"))).error?.message).toMatch(/entre 8h e 18h/);
+    expect((await pedir(c1, carro, em(3, "10:10"))).error?.message).toMatch(/meia em meia/);
+    expect((await c1.c.from("visitas").insert({ vendedor_id: vA, comprador_id: c1.id, veiculo: "x", loja: "x", comprador_nome: "x", quando: em(3) })).error).toBeTruthy();
+    expect((await anon.rpc("agendar_visita", { p_anuncio: carro, p_quando: em(3) })).error).toBeTruthy();
+  });
+
+  it("pedido cria cliente, chat, aviso e tarefa; só os dois lados enxergam", async () => {
+    visita = ok(await pedir(c1, carro, em(3))) as unknown as string;
+    const v = await ler();
+    expect(v.status).toBe("pendente");
+    expect(v.cliente_id && v.conversa_id && v.tarefa_id).toBeTruthy();
+    expect((await tarefa()).titulo).toMatch(/confirmar/);
+    expect(ok(await c1.c.from("visitas").select("id"))).toHaveLength(1);
+    expect(ok(await a.c.from("visitas").select("id"))).toHaveLength(1);
+    expect(ok(await c2.c.from("visitas").select("id"))).toHaveLength(0);
+    expect(ok(await b.c.from("visitas").select("id"))).toHaveLength(0);
+  });
+
+  it("não deixa marcar duas vezes nem em cima de outra pessoa", async () => {
+    expect((await pedir(c1, carro, em(5))).error?.message).toMatch(/já tem uma visita/);
+    expect((await pedir(c2, carro, em(3, "10:30"), "61988887772")).error?.message).toMatch(/reservado/);
+  });
+
+  it("estranho não mexe e comprador não confirma a própria visita", async () => {
+    for (const u of [c2, b]) expect((await u.c.rpc("responder_visita", { p_id: visita, p_acao: "cancelar" })).error?.message).toMatch(/restrito/);
+    expect((await c1.c.rpc("responder_visita", { p_id: visita, p_acao: "confirmar" })).error?.message).toMatch(/Só a loja/);
+    expect((await c2.c.rpc("remarcar_visita", { p_id: visita, p_quando: em(4) })).error?.message).toMatch(/restrito/);
+  });
+
+  it("confirmar, lembrar na véspera uma única vez, remarcar e cancelar", async () => {
+    ok(await srv.from("whatsapp_instancias").upsert({ vendedor_id: vA, nome_instancia: "visita-" + run, status: "conectado" }, { onConflict: "vendedor_id", ignoreDuplicates: true }));
+    const fila = async () => ok(await srv.from("whatsapp_envios").select("status").like("chave", `visita:${visita}:%`)) as { status: string }[];
+    ok(await a.c.rpc("responder_visita", { p_id: visita, p_acao: "confirmar" }));
+    expect((await ler()).status).toBe("confirmada");
+    // confirmação, véspera e 2h antes, só porque houve consentimento
+    expect((await fila()).filter((e) => e.status === "na_fila")).toHaveLength(3);
+    expect((await tarefa()).titulo).toMatch(/^Visita \d/);
+    // chegou a véspera
+    ok(await srv.from("visitas").update({ quando: new Date(Date.now() + 20 * 3600_000).toISOString() }).eq("id", visita));
+    expect(ok(await srv.rpc("lembrar_visitas"))).toBe(1);
+    expect(ok(await srv.rpc("lembrar_visitas"))).toBe(0);
+    const msgs = ok(await c1.c.from("mensagens").select("texto").eq("conversa_id", (await ler()).conversa_id!)) as { texto: string }[];
+    expect(msgs.filter((m) => m.texto.startsWith("Lembrete:"))).toHaveLength(1);
+
+    ok(await c1.c.rpc("remarcar_visita", { p_id: visita, p_quando: em(6, "15:00") }));
+    expect((await ler()).status).toBe("pendente");
+    ok(await a.c.rpc("responder_visita", { p_id: visita, p_acao: "confirmar" }));
+    ok(await c1.c.rpc("responder_visita", { p_id: visita, p_acao: "cancelar", p_motivo: "Imprevisto" }));
+    expect((await fila()).filter((e) => e.status === "na_fila")).toHaveLength(0);
+    const v = await ler();
+    expect([v.status, v.cancelada_por, v.motivo]).toEqual(["cancelada", "comprador", "Imprevisto"]);
+    expect((await tarefa()).status).toBe("cancelada");
+    expect((await a.c.rpc("responder_visita", { p_id: visita, p_acao: "confirmar" })).error?.message).toMatch(/encerrada/);
+    // o horário volta a ficar livre
+    ok(await pedir(c2, carro, em(6, "15:00"), "61988887772"));
+  });
+
+  it("pedido sem resposta vence sozinho", async () => {
+    ok(await srv.from("visitas").update({ quando: new Date(Date.now() - 60_000).toISOString() }).eq("comprador_id", c2.id));
+    ok(await srv.rpc("lembrar_visitas"));
+    expect(ok(await c2.c.from("visitas").select("status").single())).toEqual({ status: "expirada" });
+  });
+});

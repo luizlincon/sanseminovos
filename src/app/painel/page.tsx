@@ -18,6 +18,7 @@ export default async function Hoje() {
     sb.from("clientes_crm").select("*, interacoes(criado_em, tipo), tarefas_lembretes(vence_em, status), conversas(ultima_de_vendedor, ultima_em, lida_vendedor_em)").eq("vendedor_id", vendedor.id).limit(1000),
     sb.from("notificacoes").select("id, texto, cliente_id, criado_em").eq("vendedor_id", vendedor.id).is("lida_em", null).order("criado_em", { ascending: false }).limit(20),
   ]);
+  const { count: pendentes } = await sb.from("visitas").select("id", { count: "exact", head: true }).eq("vendedor_id", vendedor.id).eq("status", "pendente").gt("quando", new Date(agora).toISOString());
   type Linha = ClienteCerebro & { id: string; telefone: string; interacoes: { criado_em: string; tipo: string }[]; tarefas_lembretes: { vence_em: string; status: string }[]; conversas: { ultima_de_vendedor: boolean; ultima_em: string }[] };
   const fazer = ((clientes ?? []) as unknown as Linha[]).map((c) => ({
     c,
@@ -38,7 +39,7 @@ export default async function Hoje() {
           {vendedor.status === "pendente" ? "Verificação em análise. Você já pode cadastrar clientes e preparar anúncios." : `Verificação recusada: ${vendedor.motivo_status}`}
         </p>
       )}
-      <div className="flex flex-wrap gap-2"><Link href="/painel/crm/novo" className="btn-1">Novo cliente</Link><Link href="/painel/anuncios/novo" className="btn-2">Anunciar veículo</Link></div>
+      <div className="flex flex-wrap gap-2"><Link href="/painel/crm/novo" className="btn-1">Novo cliente</Link><Link href="/painel/anuncios/novo" className="btn-2">Anunciar veículo</Link>{vendedor.tipo === "loja" && <Link href="/painel/visitas" className="btn-2">Visitas{!!pendentes && ` (${pendentes} a confirmar)`}</Link>}</div>
       <section className="card space-y-3">
         <h2>O que fazer agora</h2>
         {!fazer.length && <p className="text-suave">Tudo em dia com seus clientes.</p>}

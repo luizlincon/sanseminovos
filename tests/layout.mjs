@@ -133,7 +133,7 @@ const dono = await contexto("loja@demo.test");
 await dono.goto(`${BASE}/painel/anuncios`);
 const meu = await dono.locator(`main a[href^="/painel/anuncios/"]:has-text("GLE")`).first().getAttribute("href");
 for (const [n, u] of [["hoje", "/painel"], ["funil", "/painel/crm"], ["cliente-novo", "/painel/crm/novo"], ["ficha", `/painel/crm/${ids.cliente}`], ["meus-anuncios", "/painel/anuncios"],
-  ["anuncio-novo", "/painel/anuncios/novo"], ["anuncio-editar", meu], ["whatsapp", "/painel/whatsapp"], ["minha-loja", "/painel/loja"], ["desempenho", "/painel/desempenho"], ["chat-lista-loja", "/mensagens"], ["chat-loja", `/mensagens/${ids.conversa}`]]) await auditar(dono, n, u);
+  ["anuncio-novo", "/painel/anuncios/novo"], ["anuncio-editar", meu], ["whatsapp", "/painel/whatsapp"], ["minha-loja", "/painel/loja"], ["visitas-loja", "/painel/visitas"], ["visitas-comprador", "/visitas"], ["desempenho", "/painel/desempenho"], ["chat-lista-loja", "/mensagens"], ["chat-loja", `/mensagens/${ids.conversa}`]]) await auditar(dono, n, u);
 
 const admin = await contexto("admin@demo.test");
 await auditar(admin, "admin", "/admin");

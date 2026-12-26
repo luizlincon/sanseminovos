@@ -16,6 +16,7 @@ export async function POST(req: NextRequest) {
   if (!autorizado(req)) return new NextResponse(null, { status: 401 });
   const sb = servico();
   const lembretes = (await sb.rpc("processar_lembretes")).data ?? 0;
+  await sb.rpc("lembrar_visitas");
   let enviados = 0, erros = 0;
   await processarFila();
   // sem Evolution a fila apenas espera; lembretes do painel continuam funcionando
