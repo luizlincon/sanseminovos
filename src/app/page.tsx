@@ -41,7 +41,7 @@ export default async function Busca({ searchParams }: { searchParams: Promise<Fi
       <form action="/" className="sticky top-14 z-10 -mx-4 space-y-3 bg-fundo/85 px-4 py-3 backdrop-blur-xl">
         <div className="flex gap-2">
           <input name="q" defaultValue={f.q} placeholder="Modelo, marca, loja ou cidade" aria-label="Buscar" className="campo mt-0 rounded-full" />
-          <button className="btn-1">Buscar</button>
+          <button className="btn-1 shrink-0 whitespace-nowrap">Buscar</button>
         </div>
         <div className="flex gap-2 overflow-x-auto pb-1">
           {chip("Todos", limpo, "/")}
