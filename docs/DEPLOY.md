@@ -1,6 +1,12 @@
 # Publicação (só com aprovação do dono)
 
-Nada foi publicado. Antes de começar, confirme **qual VPS e qual domínio** serão usados.
+Destino aprovado pelo dono: VPS srv2306349, domínio sanseminovos.tech, Supabase na organização San Seminovos.
+
+## Instalar ou atualizar (um comando, como root na VPS)
+
+    bash -c "$(curl -fsSL https://raw.githubusercontent.com/luizlincon/sanseminovos/main/infra/instalar.sh)"
+
+Ele pede a chave secreta do Supabase e a senha do banco, que ficam só no servidor.
 
 ## Custos previstos (confira os preços atuais)
 - Supabase (região São Paulo): o plano pago é recomendado, por ter backup diário e não pausar.
