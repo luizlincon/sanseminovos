@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { acaoFoto, mudarStatus, salvarAnuncio } from "@/app/acoes/vendedor";
+import { acaoFoto, mudarStatus, salvarAnuncio, salvarDescricao } from "@/app/acoes/vendedor";
 import Botao from "@/components/Botao";
+import CampoDescricao from "@/components/CampoDescricao";
 import Compartilhar from "@/components/Compartilhar";
 import EnviarFotos from "@/components/EnviarFotos";
 import FichaTecnica from "@/components/FichaTecnica";
@@ -47,8 +48,14 @@ export default async function Editar({ params }: { params: Promise<{ id: string 
         </div>
         <EnviarFotos anuncio={a.id} />
       </section>
+      {a.status !== "removido" && (
+        <form action={salvarDescricao.bind(null, a.id)} className="card space-y-3" aria-label="Descrição">
+          <CampoDescricao inicial={a.descricao} />
+          <Botao>Salvar descrição</Botao>
+        </form>
+      )}
       {a.status !== "removido" && <FichaTecnica a={a} />}
-      <details className="space-y-3"><summary className="min-h-11 cursor-pointer font-medium">Editar dados</summary><FormAnuncio a={a} acao={salvarAnuncio.bind(null, a.id)} /></details>
+      <details className="space-y-3"><summary className="min-h-11 cursor-pointer font-medium">Editar dados</summary><FormAnuncio key={a.descricao} a={a} acao={salvarAnuncio.bind(null, a.id)} /></details>
     </div>
   );
 }

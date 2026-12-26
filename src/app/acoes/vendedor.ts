@@ -73,6 +73,15 @@ export async function mudarStatus(id: string, status: "ativo" | "pausado" | "ven
   await voltar(volta, { ativo: "Anúncio publicado.", pausado: "Anúncio pausado.", vendido: "Marcado como vendido. Parabéns!", rascunho: "Voltou para rascunho." }[s]);
 }
 
+export async function salvarDescricao(id: string, form: FormData) {
+  const { sb, vendedor } = await exigirVendedor();
+  const volta = `/painel/anuncios/${z.uuid().parse(id)}`;
+  const p = txt(3000).safeParse(form.get("descricao") ?? "");
+  if (!p.success) await voltar(volta, "A descrição pode ter até 3000 caracteres.", "erro");
+  await conferir(await sb.from("anuncios").update({ descricao: p.data }).eq("id", id).eq("vendedor_id", vendedor.id).select("id").single(), volta);
+  await voltar(volta, "Descrição salva.");
+}
+
 /** Uma foto por chamada: a tela envia em sequência, já comprimidas. */
 export async function enviarFoto(anuncio: string, form: FormData): Promise<{ erro?: string }> {
   const { sb, vendedor } = await exigirVendedor();

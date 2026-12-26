@@ -31,8 +31,6 @@
   .card { @apply rounded-3xl border border-linha bg-white p-5 shadow-[0_2px_12px_rgba(0,0,0,.04)]; }
   .campo { @apply mt-1 block min-h-12 w-full rounded-2xl border border-linha bg-white px-4 text-base; }
   select.campo { @apply pr-1 pl-2.5; }
-  /* celular muito estreito: um campo por linha nos filtros */
-  @media (max-width: 359px) { form .grid-cols-2:has(select) { grid-template-columns: minmax(0, 1fr); } form .grid-cols-2:has(select) > * { grid-column: 1 / -1; } }
   textarea.campo { @apply py-3; }
   .rotulo { @apply block text-sm font-medium text-suave; }
   .selo { @apply inline-flex items-center rounded-full bg-fundo px-2.5 py-0.5 text-xs font-medium text-tinta; }
@@ -40,3 +38,8 @@
 @keyframes entra { from { opacity: 0; transform: translateY(8px); } }
 .entra { animation: entra .35s ease both; }
 @media (prefers-reduced-motion: reduce) { *, .entra { animation: none !important; transition: none !important; } }
+/* celular muito estreito: um campo por linha nos filtros (fora de @layer para vencer a grade) */
+@media (max-width: 359px) {
+  :is(form.grid-cols-2, form .grid-cols-2):has(select) { grid-template-columns: minmax(0, 1fr); }
+  :is(form.grid-cols-2, form .grid-cols-2):has(select) > * { grid-column: 1 / -1; }
+}

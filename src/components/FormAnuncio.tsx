@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
 import Botao from "./Botao";
+import CampoDescricao from "./CampoDescricao";
 import { NOMES_CIDADES } from "@/lib/cidades";
 
 export type Anuncio = Partial<Record<"tipo" | "marca" | "modelo" | "versao" | "cidade" | "cambio" | "combustivel" | "descricao", string>> & { ano?: number; km?: number; preco?: number };
@@ -52,7 +53,7 @@ export default function FormAnuncio({ acao, a = {}, guiado }: { acao: (f: FormDa
       <div data-passo="2" className={ver(2)}>
         {sel("cambio", "Câmbio", [["", "Não informar"], ["manual", "Manual"], ["automatico", "Automático"]])}
         {sel("combustivel", "Combustível", [["", "Não informar"], ["flex", "Flex"], ["gasolina", "Gasolina"], ["etanol", "Etanol"], ["diesel", "Diesel"], ["eletrico", "Elétrico"], ["hibrido", "Híbrido"], ["gnv", "GNV"]])}
-        <label className="rotulo">Descrição<textarea name="descricao" defaultValue={a.descricao} rows={5} maxLength={3000} className="campo" /></label>
+        {guiado ? <CampoDescricao inicial={a.descricao} /> : <input type="hidden" name="descricao" value={a.descricao ?? ""} />}
       </div>
       <div className="flex gap-2">
         {guiado && passo > 0 && <button type="button" className="btn-2" onClick={() => setPasso(passo - 1)}>Voltar</button>}

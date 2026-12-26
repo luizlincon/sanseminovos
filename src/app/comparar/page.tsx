@@ -13,8 +13,8 @@ import { publico } from "@/lib/supabase/server";
 export const metadata: Metadata = { title: "Comparar veículos", description: "Ficha técnica, preço e referência FIPE lado a lado." };
 
 type F = { ids?: string; tipo?: string; de?: string; ate?: string; ano?: string; kmax?: string; q?: string };
-type Linha = Comparavel & { id: string; tipo: string; marca: string; modelo: string; versao: string; fotos_anuncio: { path: string; ordem: number }[] };
-const CAMPOS = "id, tipo, marca, modelo, versao, preco, ano, km, cambio, combustivel, cidade, fipe_valor, fipe_mes, ficha, fotos_anuncio(path, ordem)";
+type Linha = Comparavel & { id: string; tipo: string; marca: string; modelo: string; versao: string; descricao: string; fotos_anuncio: { path: string; ordem: number }[] };
+const CAMPOS = "id, tipo, marca, modelo, versao, descricao, preco, ano, km, cambio, combustivel, cidade, fipe_valor, fipe_mes, ficha, fotos_anuncio(path, ordem)";
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const MAX = 3;
 
@@ -97,6 +97,14 @@ export default async function Comparar({ searchParams }: { searchParams: Promise
               </div>
             ))}
           </section>
+          {lista.some((a) => a.descricao) && (
+            <section className="card space-y-2 p-3 sm:p-5" aria-label="Descrições">
+              <h3 className="text-center text-xs font-semibold uppercase text-suave">Descrição do vendedor</h3>
+              <div className="grid gap-2" style={colunas}>
+                {lista.map((a) => <p key={a.id} className="line-clamp-[10] whitespace-pre-line rounded-2xl bg-fundo p-2 text-sm">{a.descricao || "não informado"}</p>)}
+              </div>
+            </section>
+          )}
           <p className="text-sm text-suave">Comparação apenas de dados: não há veículo “melhor” para todo mundo. Ficha técnica e itens são informados pelo vendedor, confira no veículo. A referência FIPE vem de um serviço público não oficial.</p>
           <Compartilhar titulo="Comparação de veículos" />
         </>

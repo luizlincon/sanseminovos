@@ -168,7 +168,7 @@ await passo("lojista: publica anúncio pelo celular com 3 fotos", async () => {
   await lojista.getByLabel("Quilometragem").fill("52000");
   await lojista.getByLabel("Preço (R$)").fill("98.500");
   await botao(lojista, "Continuar").click();
-  await lojista.getByLabel("Descrição").fill("Anúncio fictício criado pelo teste.");
+  await lojista.getByLabel("Descrição do veículo").fill("Anúncio fictício criado pelo teste.");
   await botao(lojista, "Salvar e enviar fotos").click();
   await ver(lojista, "Fotos (0)");
   await botao(lojista, "Publicar").click();

@@ -102,15 +102,21 @@ await passo("comparador: adiciona 3, remove, filtra por preço", async () => {
   await abrirAnuncio(visitante, "polo");
   await botao(visitante, /^Comparar Volkswagen Polo/).click();
   await ver(visitante, "Parecidos com a sua escolha");
-  await visitante.getByRole("link", { name: "Comparar Fiat Uno 2014" }).click();
+  afirmar((await visitante.getByRole("link", { name: "Comparar Fiat Uno 2014" }).count()) === 0, "carro muito mais barato apareceu como parecido");
+  await visitante.getByRole("link", { name: "Comparar Chevrolet Onix 2022" }).click();
   await ver(visitante, "Vantagens do Polo 2021");
   await ver(visitante, "Quilometragem");
-  await visitante.getByRole("link", { name: "Comparar Chevrolet Onix 2022" }).click();
-  await ver(visitante, "Vantagens do Onix 2022");
+  await visitante.getByText("Filtrar por preço").click();
+  await visitante.getByLabel("Marca ou modelo").fill("uno");
+  await botao(visitante, "Filtrar opções").click();
+  await visitante.getByRole("link", { name: "Comparar Fiat Uno 2014" }).click();
+  await ver(visitante, "Vantagens do Uno 2014");
   afirmar((await visitante.getByText("Adicionar outro").count()) === 0, "deixou passar de 3");
   await foto(visitante, "comparar-3");
   await visitante.getByRole("link", { name: "Remover" }).last().click();
   await ver(visitante, "Adicionar outro");
+  const semFiltro = new URL(visitante.url()).searchParams.get("ids");
+  await visitante.goto(`${BASE}/comparar?ids=${semFiltro}`);
   await visitante.getByText("Filtrar por preço").click();
   await visitante.getByLabel("Até", { exact: true }).fill("1");
   await botao(visitante, "Filtrar opções").click();
@@ -392,6 +398,16 @@ await passo("fotos: pequena, repetida, capa, ordem e apagar", async () => {
   await ver(lojista, "Fotos (3)");
 });
 
+await passo("descrição do veículo: salva e aparece no anúncio", async () => {
+  await lojista.getByLabel("Descrição do veículo").fill(`Único dono, revisado ${run}`);
+  await botao(lojista, "Salvar descrição").click();
+  await ver(lojista, "Descrição salva.");
+  const p = await pessoa();
+  await abrirAnuncio(p, "polo");
+  await p.getByRole("heading", { name: "Descrição do veículo" }).waitFor();
+  await ver(p, `Único dono, revisado ${run}`);
+});
+
 await passo("ficha técnica e FIPE", async () => {
   await lojista.getByLabel("Potência (cv)").fill("116");
   await lojista.getByRole("checkbox", { name: "Câmera de ré" }).check();
@@ -435,6 +451,7 @@ await passo("anúncio: pausar, reativar, vendido, republicar e editar", async ()
   await lojista.getByLabel("Preço (R$)").fill("71.900");
   await lojista.locator("details").getByRole("button", { name: "Salvar", exact: true }).click();
   await ver(lojista, "Anúncio salvo.");
+  afirmar((await lojista.getByLabel("Descrição do veículo").inputValue()).includes(run), "editar os dados apagou a descrição");
   await ver(lojista, "Fotos (3)");
 });
 

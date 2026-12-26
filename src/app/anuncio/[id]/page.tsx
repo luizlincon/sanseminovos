@@ -53,7 +53,7 @@ export default async function Anuncio({ params }: P) {
         <dl className="card grid grid-cols-2 gap-4 sm:grid-cols-3">
           {dados.map(([k, val]) => <div key={k}><dt className="text-sm text-suave">{k}</dt><dd className="font-medium first-letter:uppercase">{val}</dd></div>)}
         </dl>
-        {a.descricao && <section className="card"><h2>Descrição</h2><p className="mt-2 whitespace-pre-line">{a.descricao}</p></section>}
+        {a.descricao && <section className="card"><h2>Descrição do veículo</h2><p className="mt-2 whitespace-pre-line">{a.descricao}</p></section>}
       </div>
       <aside className="space-y-4 lg:col-start-2 lg:row-span-2 lg:row-start-1">
         <div className="card space-y-4">
