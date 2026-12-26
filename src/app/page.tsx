@@ -20,7 +20,7 @@ export async function generateMetadata({ searchParams }: { searchParams: Promise
 
 export default async function Busca({ searchParams }: { searchParams: Promise<Filtros> }) {
   const f = await searchParams;
-  const { itens, total, pagina, paginas, marcas, raio } = await buscar(f, CAMPOS_CARD);
+  const { itens, total, pagina, paginas, marcas, raio, janelaCortada } = await buscar(f, CAMPOS_CARD);
   const ate50 = Number((f.ate ?? "").replace(/\D/g, "")) === 50000;
   const url = (mudancas: Partial<Filtros>) => {
     const q = new URLSearchParams();
@@ -116,7 +116,7 @@ export default async function Busca({ searchParams }: { searchParams: Promise<Fi
           )}
           <div className="mb-3 flex flex-wrap items-center gap-2">
             <p className="text-sm text-suave" aria-live="polite">
-              {total} {total === 1 ? "oferta" : "ofertas"}
+              {total} {total === 1 ? "oferta" : "ofertas"}{janelaCortada && " · ordenando as 480 mais recentes por relevância"}
               {!limpo && <> · <Link href="/" className="font-semibold underline">limpar filtros</Link></>}
             </p>
             {salvaveis.length > 0 && (

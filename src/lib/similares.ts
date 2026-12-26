@@ -1,6 +1,6 @@
 import { dinheiro, km } from "./formato";
 
-export type Base = { id: string; tipo: string; preco: number | string; ano: number; km: number; cambio: string; combustivel: string };
+export type Base = { id: string; tipo: string; preco: number | string; ano: number; km: number; cambio?: string; combustivel?: string };
 
 /**
  * Parecidos: mesmo tipo, preço até 30% de diferença e até 5 anos.

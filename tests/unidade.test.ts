@@ -143,3 +143,28 @@ describe("adesivo abaixo da FIPE", () => {
     expect(abaixoFipe({ preco: 57900, fipe_valor: 58000 })).toBeNull();
   });
 });
+
+import { ordenarRelevancia, pontuar } from "../src/lib/relevancia";
+describe("relevância da vitrine", () => {
+  const base = { id: "1", marca: "Chevrolet", modelo: "Onix", versao: "LT", ano: 2022, km: 40000, preco: 70000, cidade: "Ceilândia", cambio: "manual", descricao: "x".repeat(90), ficha: { cor: "Prata", itens: ["Ar-condicionado"] }, fipe_valor: 75000, publicado_em: ha(1), visualizacoes: 50, vendedor_id: "v1", vendedores: { tipo: "loja", status: "aprovado", slug: "loja" }, fotos_anuncio: Array(8).fill({}) };
+  it("anúncio completo e abaixo da FIPE vence anúncio velho e pelado", () => {
+    const velho = { ...base, id: "2", publicado_em: ha(100), fotos_anuncio: [], descricao: "", ficha: {}, fipe_valor: null };
+    expect(pontuar(base, { agora }).nota).toBeGreaterThan(pontuar(velho, { agora }).nota + 30);
+    expect(pontuar(base, { agora }).motivos.join(" ")).toContain("abaixo da FIPE");
+  });
+  it("preço irreal não premia e sem FIPE é neutro", () => {
+    const irreal = pontuar({ ...base, preco: 30000 }, { agora });
+    const justo = pontuar(base, { agora });
+    const semFipe = pontuar({ ...base, fipe_valor: null }, { agora });
+    expect(irreal.nota).toBeLessThan(justo.nota);
+    expect(irreal.motivos.join(" ")).toContain("confira");
+    expect(semFipe.nota).toBeGreaterThan(irreal.nota);
+  });
+  it("duplicado do mesmo vendedor cai e distância conta", () => {
+    const dup = { ...base, id: "3" };
+    const ordem = ordenarRelevancia([base, dup], { agora });
+    expect(ordem[1].relevancia.nota).toBeLessThanOrEqual(ordem[0].relevancia.nota - 20);
+    expect(pontuar({ ...base, distancia: 4 }, { agora, perto: true }).nota)
+      .toBeGreaterThan(pontuar({ ...base, distancia: 60 }, { agora, perto: true }).nota);
+  });
+});

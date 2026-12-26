@@ -19,6 +19,7 @@ import { data, dinheiro, fotoUrl, km, waLink } from "@/lib/formato";
 import { usuario } from "@/lib/sessao";
 import { publico } from "@/lib/supabase/server";
 import Mascara from "@/components/Mascara";
+import { parecidos as ranquearParecidos } from "@/lib/similares";
 
 const ler = cache(async (id: string) => {
   if (!/^[0-9a-f-]{36}$/i.test(id)) return null;
@@ -54,10 +55,10 @@ export default async function Anuncio({ params }: P) {
     pub.from("anuncios").select(CAMPOS_CARD).eq("vendedor_id", a.vendedor_id).eq("status", "ativo").neq("id", a.id).order("publicado_em", { ascending: false }).limit(4),
     pub.from("anuncios").select(CAMPOS_CARD).eq("status", "ativo").eq("tipo", a.tipo).neq("id", a.id)
       .gte("preco", Number(a.preco) * 0.7).lte("preco", Number(a.preco) * 1.3)
-      .order("publicado_em", { ascending: false }).limit(8),
+      .order("publicado_em", { ascending: false }).limit(50),
   ]);
   const outrosIds = new Set((outros ?? []).map((x) => x.id));
-  const parecidos = ((similares ?? []) as unknown as Card[]).filter((x) => !outrosIds.has(x.id)).slice(0, 4);
+  const parecidos = ranquearParecidos([a], ((similares ?? []) as unknown as Card[]).filter((x) => !outrosIds.has(x.id)), 4).map((x) => x.item);
   const { data: historico } = await pub.from("historico_precos")
     .select("preco_anterior, preco_novo, criado_em").eq("anuncio_id", a.id)
     .order("criado_em", { ascending: false }).limit(12);

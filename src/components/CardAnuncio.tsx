@@ -5,11 +5,11 @@ import { dinheiro, miniUrl, km } from "@/lib/formato";
 
 export type Card = {
   id: string; tipo: string; marca: string; modelo: string; versao: string; ano: number; km: number; preco: number; cidade: string;
-  cambio?: string; descricao?: string; ficha?: unknown; fipe_valor?: number | null; fipe_mes?: string | null;
+  cambio?: string; combustivel?: string; descricao?: string; relevancia?: { nota: number; motivos: string[] }; ficha?: unknown; fipe_valor?: number | null; fipe_mes?: string | null;
   vendedores: { nome_publico: string; tipo: string; status: string; whatsapp?: string; slug?: string };
   fotos_anuncio: { path: string; capa: boolean; ordem: number }[];
 };
-export const CAMPOS_CARD = "id, tipo, marca, modelo, versao, ano, km, preco, cidade, cambio, descricao, ficha, fipe_valor, fipe_mes, vendedores!inner(nome_publico, tipo, status, whatsapp, slug), fotos_anuncio(path, capa, ordem)";
+export const CAMPOS_CARD = "id, tipo, marca, modelo, versao, ano, km, preco, cidade, cambio, combustivel, descricao, ficha, fipe_valor, fipe_mes, vendedores!inner(nome_publico, tipo, status, whatsapp, slug), fotos_anuncio(path, capa, ordem)";
 export const capa = (f: Card["fotos_anuncio"]) => [...f].sort((a, b) => Number(b.capa) - Number(a.capa) || a.ordem - b.ordem)[0];
 export const selo = (v: { tipo: string; status: string }) =>
   v.status !== "aprovado" ? "Não verificado" : v.tipo === "loja" ? "Loja verificada" : "Autônomo verificado";
@@ -42,6 +42,7 @@ export default function CardAnuncio({ a, distancia }: { a: Card; distancia?: num
             <p className="flex flex-wrap gap-1 pt-0.5">{extras.map((e) => <span key={e} className="selo">{e}</span>)}</p>
           )}
           <p className="truncate pt-0.5 text-[13px] font-medium sm:text-sm">{a.vendedores.nome_publico}</p>
+          {!!a.relevancia?.motivos.length && <p className="truncate text-[12px] text-suave">{a.relevancia.motivos.slice(0, 2).join(" · ")}</p>}
         </div>
       </Link>
       <BotaoComparar id={a.id} tipo={a.tipo} nome={`${a.marca} ${a.modelo} ${a.ano}`} variante="sobreFoto" />
