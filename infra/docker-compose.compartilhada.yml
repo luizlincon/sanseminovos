@@ -1,0 +1,14 @@
+# VPS dividida com outros sistemas: porta própria, sem HTTPS próprio e com limite de memória.
+# Usar junto com docker-compose.evolution.yml e docker-compose.app.yml. A imagem chega pronta.
+services:
+  app:
+    ports: !override ["172.17.0.1:3200:3000"]
+    mem_limit: 512m
+  worker:
+    mem_limit: 128m
+  evolution:
+    mem_limit: 512m
+  db:
+    mem_limit: 192m
+  redis:
+    mem_limit: 96m
