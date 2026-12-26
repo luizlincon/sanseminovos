@@ -43,3 +43,11 @@ export async function apagarAssinaturaPush(endpoint: string) {
   );
   return {};
 }
+
+/** A assinatura deste aparelho é do usuário logado? (aparelho compartilhado) */
+export async function assinaturaEhMinha(endpoint: string) {
+  const { sb, user } = await exigirLogin();
+  const { data } = await sb.from("push_assinaturas").select("id")
+    .eq("endpoint", z.string().max(1024).parse(endpoint)).eq("user_id", user.id).maybeSingle();
+  return !!data;
+}

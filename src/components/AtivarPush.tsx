@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
-import { apagarAssinaturaPush, salvarAssinaturaPush } from "@/app/acoes/push";
+import { apagarAssinaturaPush, assinaturaEhMinha, salvarAssinaturaPush } from "@/app/acoes/push";
 
 const chavePublica = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY;
 const paraBytes = (base64: string) => {
@@ -23,7 +23,9 @@ export default function AtivarPush({ contexto }: { contexto: string }) {
       if (Notification.permission === "denied") { setEstado("negado"); return; }
       const registro = await navigator.serviceWorker.ready.catch(() => null);
       const assinatura = await registro?.pushManager.getSubscription().catch(() => null);
-      setEstado(assinatura ? "ligado" : "desligado");
+      // aparelho compartilhado: assinatura de outra conta não conta como minha
+      const minha = assinatura ? await assinaturaEhMinha(assinatura.endpoint).catch(() => false) : false;
+      setEstado(minha ? "ligado" : "desligado");
     })();
   }, []);
 
@@ -33,6 +35,10 @@ export default function AtivarPush({ contexto }: { contexto: string }) {
       const permissao = await Notification.requestPermission();
       if (permissao !== "granted") { setEstado(permissao === "denied" ? "negado" : "desligado"); return; }
       const registro = await navigator.serviceWorker.ready;
+      const antiga = await registro.pushManager.getSubscription().catch(() => null);
+      if (antiga && !(await assinaturaEhMinha(antiga.endpoint).catch(() => false))) {
+        await antiga.unsubscribe().catch(() => {}); // era de outra conta neste aparelho
+      }
       const assinatura = await registro.pushManager.subscribe({
         userVisibleOnly: true,
         applicationServerKey: paraBytes(chavePublica!),
@@ -64,7 +70,7 @@ export default function AtivarPush({ contexto }: { contexto: string }) {
     <div className="rounded-2xl bg-fundo p-4">
       <p className="font-bold">Avisos no celular</p>
       <p className="mt-1 text-sm text-suave">{contexto}</p>
-      {estado === "sem-chave" && <p className="mt-2 text-sm text-suave">Push ainda não configurado neste ambiente (falta a chave VAPID). Os alertas continuam aparecendo aqui no site.</p>}
+      {estado === "sem-chave" && <p className="mt-2 text-sm text-suave">Avisos no celular ainda não estão ligados neste ambiente. Os alertas continuam aparecendo aqui no site.</p>}
       {estado === "sem-suporte" && <p className="mt-2 text-sm text-suave">Este navegador não recebe push. No iPhone, adicione o app à tela de início e abra pelo ícone; no Android, instale pelo botão do site.</p>}
       {estado === "negado" && <p className="mt-2 text-sm text-suave">Notificações bloqueadas no navegador. Para receber, libere nas configurações do site/aparelho.</p>}
       {erro && <p role="alert" className="mt-2 text-sm text-marca-escura">{erro}</p>}

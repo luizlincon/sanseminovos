@@ -119,7 +119,7 @@ export default async function Anuncio({ params }: P) {
                 <span className="absolute top-1/2 left-1/2 h-3.5 w-0.5 -translate-x-1/2 -translate-y-1/2 bg-suave" />
               </div>
               <p className="mt-2 flex justify-between text-xs text-suave"><span>Abaixo</span><span>FIPE {dinheiro(fipe)}{a.fipe_mes ? ` · ${a.fipe_mes}` : ""}</span><span>Acima</span></p>
-              <p className="mt-1 text-xs text-suave">Conta: {dinheiro(a.preco)} ÷ {dinheiro(fipe)} = {diffFipe > 0 ? "+" : ""}{diffFipe}%.</p>
+              <p className="mt-1 text-xs text-suave">Conta: ({dinheiro(a.preco)} − {dinheiro(fipe)}) ÷ {dinheiro(fipe)} = {diffFipe > 0 ? "+" : ""}{diffFipe}%.</p>
             </div>
           )}
           <Contato anuncio={a.id} consentimento={TEXTO_CONSENTIMENTO}

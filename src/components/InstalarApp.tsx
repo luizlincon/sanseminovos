@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
+import { usePathname } from "next/navigation";
 
 type EventoInstalar = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: string }> };
 const DISPENSA = "san-instalar-dispensado-em";
@@ -10,6 +11,7 @@ export default function InstalarApp() {
   const [evento, setEvento] = useState<EventoInstalar | null>(null);
   const [ios, setIos] = useState(false);
   const [mostrarIos, setMostrarIos] = useState(false);
+  const rota = usePathname() ?? "";
 
   useEffect(() => {
     if ("serviceWorker" in navigator) {
@@ -24,13 +26,13 @@ export default function InstalarApp() {
     const dispensado = Number(localStorage.getItem(DISPENSA) ?? 0);
     if (visitas < 2 || Date.now() - dispensado < 14 * 86_400_000) return;
     const ehIos = /iphone|ipad|ipod/i.test(navigator.userAgent);
-    if (ehIos) setIos(true);
+    const quadro = ehIos ? requestAnimationFrame(() => setIos(true)) : 0;
     const ouvir = (e: Event) => { e.preventDefault(); setEvento(e as EventoInstalar); };
     window.addEventListener("beforeinstallprompt", ouvir);
-    return () => window.removeEventListener("beforeinstallprompt", ouvir);
+    return () => { cancelAnimationFrame(quadro); window.removeEventListener("beforeinstallprompt", ouvir); };
   }, []);
 
-  if (!evento && !ios) return null;
+  if ((!evento && !ios) || rota.startsWith("/anuncio/") || rota.startsWith("/painel")) return null;
   const dispensar = () => {
     localStorage.setItem(DISPENSA, String(Date.now()));
     setEvento(null); setIos(false);

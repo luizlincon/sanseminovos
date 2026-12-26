@@ -57,7 +57,7 @@ export default async function Hoje() {
         ] as const).map(([rotulo, valor, href]) => (
           <Link key={rotulo} href={href} className="card p-4 transition hover:-translate-y-0.5">
             <dt className="text-sm text-suave">{rotulo}</dt>
-            <dd className="preco text-[26px] text-tinta">{valor}</dd>
+            <dd className="preco text-[22px] whitespace-nowrap text-tinta sm:text-[26px]">{valor}</dd>
           </Link>
         ))}
       </dl>

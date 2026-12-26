@@ -43,6 +43,6 @@ Veja `docs/ARQUITETURA.md` e `docs/DEPLOY.md`.
 
 ## Recursos e testes de tela
 
-Chat com o comprador, assistente do vendedor (regras, sem IA paga), loja digital em /loja/<endereço>, busca por raio, Para você, comparador e consulta FIPE (serviço gratuito não oficial; FIPE_API_URL troca o endereço).
+Chat com o comprador (respostas rápidas dos dois lados), assistente do vendedor (regras, sem IA paga), loja digital em /loja/<endereço>, busca por raio, Para você, comparador, consulta FIPE (serviço gratuito não oficial; FIPE_API_URL troca o endereço), busca salva com alerta, histórico de preço do anúncio e app instalável pelo site (PWA iOS/Android) com push por consentimento — chaves VAPID no `.env.example`, sem elas o push fica desligado e o resto funciona.
 
 Com o site rodando e logo após `npx supabase db reset && npm run seed`: `node tests/botoes.mjs`, `node tests/e2e.mjs`, `node tests/mobile.mjs`.

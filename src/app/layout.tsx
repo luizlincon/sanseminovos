@@ -26,7 +26,7 @@ export default async function Layout({ children }: { children: React.ReactNode }
       <body className="min-h-dvh pb-24 font-sans md:pb-0">
         <header className="sticky top-0 z-20 bg-tinta text-white shadow-[0_2px_14px_rgba(23,21,18,.25)]">
           <nav className="mx-auto flex min-h-14 max-w-7xl items-center justify-between gap-2 px-4 pt-[env(safe-area-inset-top)]">
-            <Link href="/" className="grid min-h-11 place-items-center text-xl font-extrabold tracking-[-0.02em]" aria-label={MARCA}>San&nbsp;<span className="text-[#ff4d6a]">Seminovos</span></Link>
+            <Link href="/" className="flex min-h-11 items-center whitespace-nowrap text-xl font-extrabold tracking-[-0.02em]" aria-label={MARCA}>San&nbsp;<span className="text-[#ff4d6a]">Seminovos</span></Link>
             <Link href="/favoritos" className="grid min-h-11 place-items-center px-2 text-sm font-medium md:hidden">Favoritos</Link>
             <div className="hidden items-center gap-1 text-sm md:flex">
               <Link href="/comparar" className="grid min-h-11 place-items-center px-2">Comparar</Link>

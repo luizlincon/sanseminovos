@@ -1,12 +1,12 @@
 /* San Seminovos — service worker.
    Regra dura: nunca cachear dado autenticado (painel, chat, CRM, alertas, API).
    Só arquivos estáticos versionados e a página offline. */
-const CACHE = "san-estatico-v1";
+const CACHE = "san-estatico-v2";
 const ESTATICOS = ["/offline.html", "/icons/icone-192.png", "/icons/icone-512.png"];
 const PRIVADO = ["/painel", "/mensagens", "/alertas", "/favoritos", "/visitas", "/admin", "/api", "/entrar", "/auth"];
 
 self.addEventListener("install", (e) => {
-  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ESTATICOS)).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(CACHE).then((c) => Promise.allSettled(ESTATICOS.map((u) => c.add(u)))).then(() => self.skipWaiting()));
 });
 self.addEventListener("activate", (e) => {
   e.waitUntil(
@@ -46,7 +46,8 @@ self.addEventListener("push", (e) => {
 });
 self.addEventListener("notificationclick", (e) => {
   e.notification.close();
-  const alvo = new URL(e.notification.data?.url || "/", self.location.origin).href;
+  const bruto = String(e.notification.data?.url || "/");
+  const alvo = new URL(bruto.startsWith("/") && !bruto.startsWith("//") ? bruto : "/", self.location.origin).href;
   e.waitUntil(
     self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((janelas) => {
       for (const j of janelas) if (j.url === alvo && "focus" in j) return j.focus();

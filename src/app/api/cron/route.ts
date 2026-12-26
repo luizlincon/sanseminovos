@@ -20,7 +20,6 @@ export async function POST(req: NextRequest) {
   await sb.rpc("lembrar_visitas");
   let enviados = 0, erros = 0;
   await processarFila();
-  const push = await enviarPushPendentes().catch(() => 0);
   // sem Evolution a fila apenas espera; lembretes do painel continuam funcionando
   if (configurada()) {
     await sb.rpc("aplicar_regras");
@@ -38,5 +37,6 @@ export async function POST(req: NextRequest) {
       }
     }
   }
+  const push = await enviarPushPendentes().catch((e) => { console.error("push no cron", e); return 0; });
   return NextResponse.json({ lembretes, enviados, erros, push });
 }

@@ -36,6 +36,11 @@ export async function alternarAlertaBusca(id: string, alerta: boolean) {
     await sb.from("buscas_salvas").update({ alerta }).eq("id", z.uuid().parse(id)).eq("user_id", user.id),
     "/alertas",
   );
+  if (!alerta) {
+    // desligou: o que já estava na fila não sai
+    await sb.from("alertas").update({ push_enviado_em: new Date().toISOString() })
+      .eq("user_id", user.id).eq("busca_id", id).is("push_enviado_em", null);
+  }
   revalidatePath("/alertas");
 }
 

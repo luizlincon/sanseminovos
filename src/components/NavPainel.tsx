@@ -1,7 +1,9 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useEffect, useRef } from "react";
 import { sair } from "@/app/acoes/conta";
+import { apagarAssinaturaPush } from "@/app/acoes/push";
 
 export type Contadores = { hoje: number; clientes: number; chat: number; visitas: number };
 const ITENS: [string, string, keyof Contadores | null][] = [
@@ -23,9 +25,27 @@ const numero = ({ contadores, chave }: { contadores: Contadores; chave: keyof Co
     </span>
   ) : null;
 
+/** Sair desliga o push deste aparelho antes: aviso de cliente não fica para o próximo login. */
+function BotaoSair({ className }: { className: string }) {
+  async function clicar() {
+    try {
+      const registro = await navigator.serviceWorker?.ready.catch(() => null);
+      const assinatura = await registro?.pushManager.getSubscription().catch(() => null);
+      if (assinatura) {
+        await apagarAssinaturaPush(assinatura.endpoint).catch(() => {});
+        await assinatura.unsubscribe().catch(() => {});
+      }
+    } catch { /* sair mesmo assim */ }
+    await sair();
+  }
+  return <button type="button" className={className} onClick={clicar}>Sair</button>;
+}
+
 /** Sidebar preta no desktop, navegação inferior no celular. */
 export default function NavPainel({ loja, seloLoja, contadores }: { loja: string; seloLoja: string; contadores: Contadores }) {
   const path = usePathname() ?? "";
+  const mais = useRef<HTMLDetailsElement>(null);
+  useEffect(() => { if (mais.current) mais.current.open = false; }, [path]);
   return (
     <>
       <aside className="sticky top-20 hidden h-fit rounded-[26px] bg-tinta p-4 text-white lg:block" aria-label="Painel do vendedor">
@@ -43,9 +63,9 @@ export default function NavPainel({ loja, seloLoja, contadores }: { loja: string
             </Link>
           ))}
         </nav>
-        <form action={sair} className="mt-4 border-t border-white/15 pt-3">
-          <button className="flex min-h-11 w-full items-center rounded-full px-4 font-semibold text-white/85 hover:bg-white/10">Sair</button>
-        </form>
+        <div className="mt-4 border-t border-white/15 pt-3">
+          <BotaoSair className="flex min-h-11 w-full items-center rounded-full px-4 font-semibold text-white/85 hover:bg-white/10" />
+        </div>
       </aside>
 
       {/* celular: barra inferior do painel, por cima da barra geral */}
@@ -59,7 +79,7 @@ export default function NavPainel({ loja, seloLoja, contadores }: { loja: string
             )}
           </Link>
         ))}
-        <details className="relative">
+        <details ref={mais} className="relative">
           <summary className="grid min-h-14 list-none place-items-center font-bold [&::-webkit-details-marker]:hidden">Mais</summary>
           <div className="absolute right-2 bottom-16 grid w-56 gap-1 rounded-[22px] border border-linha bg-papel p-2 shadow-xl">
             <Link href="/painel/anuncios/novo" className="btn-1 w-full">+ Anunciar veículo</Link>
@@ -69,7 +89,7 @@ export default function NavPainel({ loja, seloLoja, contadores }: { loja: string
                 {rotulo}{numero({ contadores, chave })}
               </Link>
             ))}
-            <form action={sair}><button className="flex min-h-11 w-full items-center rounded-full px-4 font-semibold hover:bg-fundo">Sair</button></form>
+            <BotaoSair className="flex min-h-11 w-full items-center rounded-full px-4 font-semibold hover:bg-fundo" />
           </div>
         </details>
       </nav>

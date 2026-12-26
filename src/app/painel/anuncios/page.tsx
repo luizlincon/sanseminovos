@@ -10,7 +10,7 @@ export default async function Meus() {
   const [{ data: itens }, { data: leads }, { data: favs }] = await Promise.all([
     sb.from("anuncios").select("id, marca, modelo, versao, ano, km, preco, fipe_valor, status, em_revisao, visualizacoes, fotos_anuncio(path, capa, ordem)").eq("vendedor_id", vendedor.id).order("criado_em", { ascending: false }),
     sb.from("leads").select("anuncio_id, tipo").eq("vendedor_id", vendedor.id).limit(5000),
-    sb.from("favoritos").select("anuncio_id").limit(5000),
+    sb.rpc("contagem_favoritos"),
   ]);
   return (
     <div className="space-y-3">
@@ -31,7 +31,7 @@ export default async function Meus() {
                 <Link href={`/painel/anuncios/${a.id}`} className="block min-h-11">
                   <p className="truncate font-bold">{a.marca} {a.modelo} {a.versao} {a.ano}</p>
                   <p className="preco text-xl">{dinheiro(a.preco)} <span className="selo align-middle">{a.em_revisao ? "em revisão" : a.status}</span></p>
-                  <p className="text-sm text-suave">{a.visualizacoes} visitas · {(favs ?? []).filter((x) => x.anuncio_id === a.id).length} favoritos · {meus.filter((l) => l.tipo === "whatsapp").length} cliques no WhatsApp · {meus.length} leads</p>
+                  <p className="text-sm text-suave">{a.visualizacoes} visitas · {Number((favs as { anuncio_id: string; total: number }[] | null)?.find((x) => x.anuncio_id === a.id)?.total ?? 0)} favoritos · {meus.filter((l) => l.tipo === "whatsapp").length} cliques no WhatsApp · {meus.length} leads</p>
                 </Link>
               </div>
             </div>
@@ -39,7 +39,8 @@ export default async function Meus() {
               <Link href={`/painel/anuncios/${a.id}`} className="chip">Editar</Link>
               {a.status === "ativo" && <form action={mudarStatus.bind(null, a.id, "pausado", "/painel/anuncios")}><Botao className="chip">Pausar</Botao></form>}
               {a.status === "pausado" && <form action={mudarStatus.bind(null, a.id, "ativo", "/painel/anuncios")}><Botao className="chip">Voltar a anunciar</Botao></form>}
-              {a.status !== "vendido" && <form action={mudarStatus.bind(null, a.id, "vendido", "/painel/anuncios")}><Botao className="chip">Marcar vendido</Botao></form>}
+              {(a.status === "ativo" || a.status === "pausado") && <form action={mudarStatus.bind(null, a.id, "vendido", "/painel/anuncios")}><Botao className="chip">Marcar vendido</Botao></form>}
+              {a.status === "vendido" && <form action={mudarStatus.bind(null, a.id, "ativo", "/painel/anuncios")}><Botao className="chip">Republicar</Botao></form>}
             </div>
           </article>
         );

@@ -31,7 +31,8 @@ export default async function Busca({ searchParams }: { searchParams: Promise<Fi
     <Link key={rotulo} href={href} className={`chip ${ativo ? "chip-on" : ""}`}>{rotulo}</Link>
   );
   const limpo = !Object.entries(f).some(([k, v]) => v && k !== "pagina");
-  const ativos = Object.entries(f).filter(([k, v]) => v && !["pagina", "q"].includes(k)).length;
+  const ativos = Object.entries(f).filter(([k, v]) => v && !["pagina", "q", "ordem", "perto", "raio"].includes(k)).length;
+  const salvaveis = Object.entries(f).filter(([k, v]) => v && !["pagina", "ordem", "perto", "raio"].includes(k));
   const sel = (nome: keyof Filtros, rotulo: string, opcoes: [string, string][]) => (
     <label className="rotulo">{rotulo}
       <select name={nome} defaultValue={f[nome] ?? (nome === "raio" ? String(raio) : "")} className="campo">
@@ -78,7 +79,7 @@ export default async function Busca({ searchParams }: { searchParams: Promise<Fi
           Preço comparado com a FIPE, km exato no anúncio e conversa direto no WhatsApp da loja. Sem sinal antes de ver o veículo.
         </p>
       </section>
-      <form action="/" className="sticky top-16 z-10 -mt-7 space-y-3 px-1 sm:px-3">
+      <form action="/" className="sticky top-14 z-10 -mt-7 space-y-3 bg-fundo/90 px-1 pt-1 pb-2 backdrop-blur sm:px-3">
         <div className="flex gap-1.5 rounded-full border border-linha bg-papel p-1.5 shadow-[0_8px_24px_rgba(60,45,20,.18)]">
           <input name="q" defaultValue={f.q} placeholder="Onix, Corolla, moto até 30 mil…" aria-label="Buscar" className="min-h-11 min-w-0 flex-1 rounded-full bg-transparent px-4 text-base outline-none" />
           <button className="btn-1 shrink-0 whitespace-nowrap">Buscar</button>
@@ -118,7 +119,7 @@ export default async function Busca({ searchParams }: { searchParams: Promise<Fi
               {total} {total === 1 ? "oferta" : "ofertas"}
               {!limpo && <> · <Link href="/" className="font-semibold underline">limpar filtros</Link></>}
             </p>
-            {!limpo && (
+            {salvaveis.length > 0 && (
               <form action={salvarBusca} className="ml-auto">
                 <input type="hidden" name="filtros" value={JSON.stringify(Object.fromEntries(Object.entries(f).filter(([k, v]) => v && k !== "pagina" && k !== "perto" && k !== "raio" && k !== "ordem")))} />
                 <Botao className="chip">Salvar esta busca com alerta</Botao>

@@ -28,7 +28,10 @@ export default function CardAnuncio({ a, distancia }: { a: Card; distancia?: num
           {f
             ? <img src={miniUrl(f.path)} alt={`${a.marca} ${a.modelo}`} loading="lazy" className="h-full w-full object-cover" />
             : <span className="grid h-full place-items-center px-3 text-center text-sm text-suave">Sem foto ainda</span>}
-          <span className={`${verificado ? "selo-verificado" : "selo"} absolute top-2 left-2 shadow`}>{selo(a.vendedores)}</span>
+          <span className={`${verificado ? "selo-verificado" : "selo"} absolute top-2 left-2 max-w-[55%] truncate shadow`}>
+            <span className="sm:hidden">{verificado ? "Verificada" : "Não verificado"}</span>
+            <span className="hidden sm:inline">{selo(a.vendedores)}</span>
+          </span>
           {pct && <span className="adesivo absolute bottom-2 left-2">Abaixo da FIPE −{pct}%</span>}
         </div>
         <div className="space-y-1 p-3 sm:p-4">

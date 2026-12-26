@@ -27,7 +27,7 @@ export default function CaixaChat({ conversa, total, rapidas = [] }: { conversa:
       {!!rapidas.length && (
         <div className="mb-2 flex gap-2 overflow-x-auto pb-1" aria-label="Respostas rápidas">
           {rapidas.map((r) => (
-            <button key={r} type="button" className="chip" onClick={() => setTexto(r)}>{r}</button>
+            <button key={r} type="button" className="chip" onClick={() => setTexto((t) => (t.trim() ? `${t.trim()} ${r}` : r))}>{r}</button>
           ))}
         </div>
       )}

@@ -43,6 +43,10 @@ export async function favoritar(anuncio: string) {
   const id = z.uuid().parse(anuncio);
   const { data } = await sb.from("favoritos").select("anuncio_id").eq("anuncio_id", id).maybeSingle();
   await conferir(data ? await sb.from("favoritos").delete().eq("anuncio_id", id) : await sb.from("favoritos").insert({ anuncio_id: id, user_id: user.id }), `/anuncio/${id}`);
+  if (data) {
+    await sb.from("alertas").update({ push_enviado_em: new Date().toISOString() })
+      .eq("user_id", user.id).eq("anuncio_id", id).eq("tipo", "favorito_preco").is("push_enviado_em", null);
+  }
   revalidatePath(`/anuncio/${id}`);
 }
 
