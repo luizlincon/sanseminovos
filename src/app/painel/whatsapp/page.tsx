@@ -1,10 +1,12 @@
 import * as acao from "@/app/acoes/whatsapp";
 import Botao from "@/components/Botao";
 import Parear from "@/components/Parear";
+import { SUGESTOES } from "@/lib/textos";
 import { dataHora } from "@/lib/formato";
 import { exigirVendedor } from "@/lib/sessao";
 
 const GATILHOS = [
+  ["primeira_resposta", "Resposta automática a quem chamar (qualquer hora, 1 por dia)", ""],
   ["sem_resposta", "Sem resposta na etapa Conversando", "Dias sem resposta"],
   ["financiamento_retorno", "Parado em Financiamento", "Dias parado"],
   ["testdrive_vespera", "Véspera de visita ou test drive", ""],
@@ -48,10 +50,19 @@ export default async function WhatsApp() {
           <div className="col-span-full"><Botao>Salvar</Botao></div>
         </form>
       )}
+      {!regras?.some((r) => r.gatilho === "primeira_resposta") && (
+        <section className="card space-y-3" aria-label="Atendimento automático">
+          <h2>Atendimento automático</h2>
+          <p className="text-sm">Com um clique, o sistema responde quem chamar, anota se é à vista, financiado ou troca, e retorna em 2 dias para quem autorizou e não respondeu. Se você já estiver conversando, ele não se mete. Leia os textos; ao ligar, você os aprova:</p>
+          {Object.values(SUGESTOES).map((m) => <blockquote key={m.nome} className="rounded-2xl bg-fundo p-3 text-sm"><strong>{m.nome}:</strong> {m.texto}</blockquote>)}
+          <form action={acao.ligarAtendimento}><Botao className="btn-1 w-full">Aprovar textos e ligar</Botao></form>
+          {i?.status !== "conectado" && <p className="text-sm text-suave">Só funciona depois de conectar o seu WhatsApp acima.</p>}
+        </section>
+      )}
       <section className="card space-y-3"><h2>Modelos de mensagem</h2>{modelos?.map(formModelo)}<details><summary className="min-h-11 cursor-pointer font-medium">Novo modelo</summary>{formModelo()}</details></section>
       <section className="card space-y-3">
         <h2>Regras automáticas</h2>
-        <p className="text-sm text-suave">Só para clientes com consentimento. Telefone digitado no site só entra depois que o próprio número mandar mensagem.</p>
+        <p className="text-sm text-suave">A resposta automática vai só para quem mandou mensagem primeiro. As demais, só para clientes com consentimento. Telefone digitado no site só entra depois que o próprio número mandar mensagem.</p>
         {GATILHOS.map(([g, titulo, dias]) => {
           const r = regras?.find((x) => x.gatilho === g);
           return (

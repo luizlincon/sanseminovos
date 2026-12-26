@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { camposFaltando, combinam, sugerir, ultimoContato, type ClienteCerebro } from "../src/lib/cerebro";
 import { cnpjValido, cpfValido } from "../src/lib/documentos";
 import { numeroBR } from "../src/lib/numero";
+import { dicas, duracao } from "../src/lib/dicas";
 import { parcela, simularCompra, simularRefinanciamento } from "../src/lib/financiamento";
 import { parecidos } from "../src/lib/similares";
 import { comparar, type Comparavel } from "../src/lib/comparar";
@@ -118,4 +119,16 @@ describe("parecidos", () => {
 });
 describe("ficha com milhar", () => {
   it("1.000 litros continua mil", () => expect(lerFicha({ porta_malas_l: "1.000", consumo_cidade: "12,5" })).toEqual({ porta_malas_l: 1000, consumo_cidade: 12.5 }));
+});
+
+describe("dicas do anúncio", () => {
+  const bom = { id: "a", nome: "x", status: "ativo", preco: 50000, fipe_valor: 50000, descricao: 200, total_fotos: 8, visitas: 30, pessoas: 20, fotos: 10, whatsapp: 3, tempo: 40, contatos: 2 };
+  it("anúncio em ordem não gera dica", () => expect(dicas(bom)).toEqual([]));
+  it("aponta o que melhorar", () => {
+    const d = dicas({ ...bom, total_fotos: 1, descricao: 0, preco: 60000, contatos: 0, whatsapp: 0, fotos: 0 });
+    expect(d).toHaveLength(5);
+    expect(d.join(" ")).toContain("20% acima da FIPE");
+  });
+  it("vendido não recebe dica", () => expect(dicas({ ...bom, status: "vendido", total_fotos: 0 })).toEqual([]));
+  it("tempo legível", () => expect([duracao(45), duracao(125)]).toEqual(["45 s", "2 min 5 s"]));
 });

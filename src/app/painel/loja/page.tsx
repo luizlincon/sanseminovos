@@ -23,8 +23,8 @@ export default async function MinhaLoja() {
     <div className="mx-auto max-w-lg space-y-4">
       <h1>Minha loja digital</h1>
       <section className="card space-y-3">
-        <p className="break-all text-sm">{SITE}/loja/<strong>{v.slug}</strong></p>
-        {v.status === "aprovado" ? <div className="flex flex-wrap gap-2"><Link href={`/loja/${v.slug}`} className="btn-1">Ver minha loja</Link><Compartilhar titulo={v.nome_publico} url={`/loja/${v.slug}`} /></div>
+        <p className="break-all text-sm">{SITE}/<strong>{v.slug}</strong></p>
+        {v.status === "aprovado" ? <div className="flex flex-wrap gap-2"><Link href={`/${v.slug}`} className="btn-1">Ver minha loja</Link><Compartilhar titulo={v.nome_publico} url={`/${v.slug}`} /></div>
           : <p className="text-sm text-suave">A página aparece depois da verificação.</p>}
         <form action={salvarEndereco} className="space-y-2">
           <label className="rotulo">Endereço da loja no site<input name="slug" defaultValue={v.slug} required minLength={3} maxLength={40} pattern="[a-z0-9]+(-[a-z0-9]+)*" className="campo" /></label>

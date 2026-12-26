@@ -2,6 +2,7 @@
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { digitos } from "@/lib/documentos";
+import { SUGESTOES } from "@/lib/textos";
 import * as evo from "@/lib/evolution";
 import { conferir, exigirVendedor, voltar } from "@/lib/sessao";
 import { servico } from "@/lib/supabase/server";
@@ -75,6 +76,18 @@ export async function salvarRegra(gatilho: string, form: FormData) {
   }
   await conferir(await sb.from("whatsapp_regras").upsert({ vendedor_id: vendedor.id, gatilho, template_id: uuid(modelo), dias: Number(form.get("dias") || 1), ativa: true }, { onConflict: "vendedor_id,gatilho" }), P);
   await voltar(P, "Regra ligada.");
+}
+/** Um clique: cria os modelos sugeridos (o clique é a aprovação) e liga resposta e follow-up. */
+export async function ligarAtendimento() {
+  const { sb, vendedor } = await exigirVendedor();
+  for (const [gatilho, m] of Object.entries(SUGESTOES)) {
+    const { data: existe } = await sb.from("whatsapp_regras").select("id").eq("vendedor_id", vendedor.id).eq("gatilho", gatilho).maybeSingle();
+    if (existe) continue; // não mexe no que o vendedor já configurou
+    const r = await sb.from("whatsapp_templates").insert({ vendedor_id: vendedor.id, nome: m.nome, texto: m.texto, aprovado_em: new Date().toISOString() }).select("id").single();
+    await conferir(r, P);
+    await conferir(await sb.from("whatsapp_regras").insert({ vendedor_id: vendedor.id, gatilho, template_id: r.data!.id, dias: m.dias }), P);
+  }
+  await voltar(P, "Atendimento automático ligado.");
 }
 export async function enviarMensagem(cliente: string, form: FormData) {
   const { sb } = await exigirVendedor();

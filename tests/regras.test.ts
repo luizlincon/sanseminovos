@@ -326,3 +326,70 @@ describe("FIPE e ficha", () => {
     expect((await a.c.from("anuncios").update({ ficha: [1] }).eq("id", ad)).error).toBeTruthy();
   });
 });
+
+describe("loja, métricas, atendimento e agendamento", () => {
+  const visitante = "visitante-" + run;
+  let d: Awaited<ReturnType<typeof usuario>>, vD: string;
+  beforeAll(async () => {
+    d = await usuario("loja-d");
+    vD = await novoVendedor(d.c, "loja", "44" + run + "0001", "Loja Métricas");
+    ok(await admin.c.rpc("decidir_vendedor", { p_id: vD, p_aprovar: true }));
+  });
+  const evento = (tipo: string, extra: object = {}) => srv.rpc("registrar_evento", { p_tipo: tipo, p_visitante: visitante, p_chave_taxa: "t" + run, ...extra });
+
+  it("endereço da loja sai do nome e não aceita palavra reservada", async () => {
+    const v = ok(await anon.from("vendedores").select("slug").eq("id", vD).single()) as { slug: string };
+    expect(v.slug).toMatch(/^lojametricas[0-9]*$/);
+    expect((await d.c.rpc("alterar_endereco_loja", { p_slug: "painel" })).error?.message).toMatch(/reservado/);
+  });
+
+  it("conta visita uma vez, clique e tempo; ignora o dono; isola entre lojas", async () => {
+    const x = (await anuncio(a.c, vA)).id;
+    ok(await publicar(a.c, x));
+    for (let i = 0; i < 3; i++) ok(await evento("visita", { p_anuncio: x }));
+    ok(await evento("foto", { p_anuncio: x }));
+    ok(await evento("whatsapp", { p_anuncio: x }));
+    ok(await evento("tempo", { p_anuncio: x, p_segundos: 40 }));
+    ok(await evento("visita", { p_anuncio: x, p_user: a.id, p_visitante: "dono-" + run + "xx" }));
+    const painel = ok(await a.c.rpc("desempenho", { p_vendedor: vA, p_dias: 7 })) as { anuncios: { id: string; visitas: number; fotos: number; whatsapp: number; tempo: number }[] };
+    expect(painel.anuncios.find((n) => n.id === x)).toMatchObject({ visitas: 1, fotos: 1, whatsapp: 1, tempo: 40 });
+    expect((await d.c.rpc("desempenho", { p_vendedor: vA })).error).toBeTruthy();
+    expect(ok(await d.c.from("eventos").select("id").eq("vendedor_id", vA))).toHaveLength(0);
+    expect((await anon.from("eventos").select("id")).error).toBeTruthy();
+    expect((await anon.rpc("registrar_evento", { p_tipo: "visita", p_visitante: visitante, p_chave_taxa: "x", p_anuncio: x })).error).toBeTruthy();
+  });
+
+  it("responde quem chamou primeiro, uma vez por dia, e respeita SAIR", async () => {
+    const m = ok(await d.c.from("whatsapp_templates").insert({ vendedor_id: vD, nome: "Auto", texto: "Olá {nome}, sobre {veiculo}", aprovado_em: new Date().toISOString() }).select("id").single()) as { id: string };
+    ok(await d.c.from("whatsapp_regras").insert({ vendedor_id: vD, gatilho: "primeira_resposta", template_id: m.id, dias: 1 }));
+    const inst = "sdr-" + run;
+    ok(await srv.from("whatsapp_instancias").insert({ vendedor_id: vD, nome_instancia: inst, status: "conectado", intervalo_seg: 30 }));
+    const msg = (id: string, fone: string, texto: string) => srv.rpc("receber_mensagem", { p_instancia: inst, p_mensagem_id: id, p_telefone: fone, p_nome: "Bia Exemplo", p_texto: texto });
+    ok(await msg("s1-" + run, "5561955554444", "Oi, vocês financiam?"));
+    ok(await msg("s2-" + run, "5561955554444", "Alô?"));
+    const fila = async () => ok(await d.c.from("whatsapp_envios").select("texto, status, erro").eq("vendedor_id", vD).eq("destino", "cliente")) as { texto: string; status: string }[];
+    expect(await fila()).toHaveLength(1);
+    expect((await fila())[0].texto).toContain("Olá Bia");
+    expect(ok(await d.c.from("clientes_crm").select("pagamento").eq("telefone", "5561955554444").single())).toMatchObject({ pagamento: "financiado" });
+    // sai mesmo fora do horário comercial (domingo de madrugada), porque foi a pessoa que chamou
+    const r = ok(await srv.rpc("reservar_envios", { p_agora: new Date(Date.now() + 1000).toISOString() })) as { nome_instancia: string }[];
+    expect(r.filter((x) => x.nome_instancia === inst)).toHaveLength(1);
+    ok(await msg("s3-" + run, "5561955553333", "SAIR"));
+    expect(await fila()).toHaveLength(1);
+  });
+
+  it("mensagem agendada exige consentimento, segue o lembrete e não trava a conversa de hoje", async () => {
+    const c = ok(await d.c.from("clientes_crm").insert({ vendedor_id: vD, nome: "Caio Exemplo", telefone: "61977770000" }).select("id").single()) as { id: string };
+    const quando = new Date(Date.now() + 200 * 86_400_000).toISOString();
+    const agendar = (u = d.c) => u.rpc("agendar_mensagem", { p_cliente: c.id, p_titulo: "Retornar", p_quando: quando, p_texto: "Oi Caio" });
+    expect((await agendar()).error?.message).toMatch(/consentimento/);
+    expect(ok(await d.c.from("tarefas_lembretes").select("id").eq("cliente_id", c.id))).toHaveLength(0);
+    ok(await d.c.from("clientes_crm").update({ consentimento_em: new Date().toISOString(), consentimento_origem: "presencial" }).eq("id", c.id));
+    expect((await agendar(a.c)).error).toBeTruthy();
+    ok(await agendar());
+    ok(await d.c.rpc("enfileirar_envio", { p_cliente: c.id, p_texto: "mensagem de hoje" }));
+    const t = ok(await d.c.from("tarefas_lembretes").select("id").eq("cliente_id", c.id).single()) as { id: string };
+    ok(await d.c.from("tarefas_lembretes").update({ status: "concluida" }).eq("id", t.id));
+    expect(ok(await d.c.from("whatsapp_envios").select("status").eq("tarefa_id", t.id).single())).toMatchObject({ status: "cancelado" });
+  });
+});

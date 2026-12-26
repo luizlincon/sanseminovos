@@ -1,3 +1,4 @@
+import Rastro from "@/components/Rastro";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import Link from "next/link";
@@ -16,7 +17,7 @@ export async function generateMetadata({ params }: P): Promise<Metadata> {
   const v = await ler((await params).slug);
   if (!v) return { title: "Perfil não encontrado" };
   const img = v.capa_path ?? v.logo_path;
-  return { title: `${v.nome_publico} — estoque em ${v.cidade}`, alternates: { canonical: `/loja/${v.slug}` }, openGraph: { title: v.nome_publico, images: img ? [fotoUrl(img)] : [] } };
+  return { title: `${v.nome_publico} — estoque em ${v.cidade}`, alternates: { canonical: `/${v.slug}` }, openGraph: { title: v.nome_publico, images: img ? [fotoUrl(img)] : [] } };
 }
 
 export default async function Perfil({ params, searchParams }: P) {
@@ -61,7 +62,7 @@ export default async function Perfil({ params, searchParams }: P) {
         <button className="btn-2 col-span-2">Filtrar</button>
       </form>
       <h2>{lista.length} {lista.length === 1 ? "veículo" : "veículos"} no estoque</h2>
-      {!lista.length && todos.length > 0 && <p className="card">Nada com esse filtro. <Link href={`/loja/${v.slug}`} className="underline">Ver todo o estoque</Link></p>}
+      {!lista.length && todos.length > 0 && <p className="card">Nada com esse filtro. <Link href={`/${v.slug}`} className="underline">Ver todo o estoque</Link></p>}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{lista.map((a) => <CardAnuncio key={a.id} a={a} />)}</div>
       <section className="card space-y-3">
         <h2>Avaliações</h2>

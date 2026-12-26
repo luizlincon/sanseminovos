@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { after } from "next/server";
 import { cache } from "react";
 import { denunciar, favoritar } from "@/app/acoes/publico";
 import { TEXTO_CONSENTIMENTO } from "@/lib/textos";
@@ -12,10 +11,11 @@ import { lerFicha } from "@/lib/ficha";
 import { selo } from "@/components/CardAnuncio";
 import Compartilhar from "@/components/Compartilhar";
 import Contato from "@/components/Contato";
+import Rastro from "@/components/Rastro";
 import Galeria from "@/components/Galeria";
 import { dinheiro, fotoUrl, km, waLink } from "@/lib/formato";
 import { usuario } from "@/lib/sessao";
-import { publico, servico } from "@/lib/supabase/server";
+import { publico } from "@/lib/supabase/server";
 
 const ler = cache(async (id: string) => {
   if (!/^[0-9a-f-]{36}$/i.test(id)) return null;
@@ -38,7 +38,6 @@ export default async function Anuncio({ params }: P) {
   const { id } = await params;
   const a = await ler(id);
   if (!a) notFound();
-  after(async () => { await servico().rpc("contar_visualizacao", { p_anuncio: a.id }); });
   const { sb, user } = await usuario();
   const favorito = user ? !!(await sb.from("favoritos").select("anuncio_id").eq("anuncio_id", a.id).maybeSingle()).data : false;
   const telefone = user ? ((await sb.from("usuarios").select("telefone").eq("id", user.id).single()).data?.telefone ?? "").replace(/^55/, "") : "";
@@ -48,7 +47,7 @@ export default async function Anuncio({ params }: P) {
   const dados = [["Ano", a.ano], ["Quilometragem", km(a.km)], ["Câmbio", { manual: "Manual", automatico: "Automático" }[a.cambio as "manual"] ?? "—"], ["Combustível", a.combustivel || "—"], ["Cidade", a.cidade]];
   return (
     <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[1.6fr_1fr] lg:grid-rows-[auto_1fr]">
-      <div className="min-w-0"><Galeria fotos={fotos} titulo={titulo} /></div>
+      <div className="min-w-0"><Rastro anuncio={a.id} /><Galeria fotos={fotos} titulo={titulo} /></div>
       <div className="order-3 space-y-6 lg:order-none lg:col-start-1 lg:row-start-2">
         <dl className="card grid grid-cols-2 gap-4 sm:grid-cols-3">
           {dados.map(([k, val]) => <div key={k}><dt className="text-sm text-suave">{k}</dt><dd className="font-medium first-letter:uppercase">{val}</dd></div>)}
@@ -85,10 +84,10 @@ export default async function Anuncio({ params }: P) {
           <Link href={`/financiamento?valor=${Math.round(Number(a.preco))}`} className="btn-2 w-full">Calcular parcelas</Link>
           <div className="flex gap-2">
             <form action={favoritar.bind(null, a.id)}><Botao className="btn-2" aria-pressed={favorito}>{favorito ? "♥ Salvo" : "♡ Favoritar"}</Botao></form>
-            <Compartilhar titulo={titulo} />
+            <span data-evento="compartilhar"><Compartilhar titulo={titulo} /></span>
           </div>
         </div>
-        <Link href={`/loja/${v.slug}`} className="card block">
+        <Link href={`/${v.slug}`} className="card block" data-loja>
           <p className="font-semibold">{v.nome_publico}</p>
           <p className="text-sm text-suave">{v.cidade}</p>
           <span className="selo mt-2">{selo(v)}</span>

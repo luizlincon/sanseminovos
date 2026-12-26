@@ -43,6 +43,7 @@ export default async function Ficha({ params }: { params: Promise<{ id: string }
     ...(hist.data ?? []).map((h) => ({ k: `h${h.id}`, quando: h.criado_em, titulo: `Etapa: ${nomeEtapa(h.para)}`, texto: h.motivo ?? "" })),
   ].sort((a, b) => b.quando.localeCompare(a.quando));
   const podeEnviar = c.consentimento_em && !c.opt_out_em;
+  const podeAgendar = !!c.consentimento_em && !c.opt_out_em && !!conexao;
   return (
     <div className="grid gap-4 lg:grid-cols-2">
       <div className="space-y-4">
@@ -78,6 +79,16 @@ export default async function Ficha({ params }: { params: Promise<{ id: string }
               <label className="rotulo">Tipo<select name="tipo" className="campo">{TIPOS_TAREFA.map(([v, t]) => <option key={v} value={v}>{t}</option>)}</select></label>
               <label className="rotulo">Repetir<select name="recorrencia" className="campo"><option value="">Não</option><option value="diaria">Todo dia</option><option value="semanal">Toda semana</option><option value="mensal">Todo mês</option></select></label>
             </div>
+            {podeAgendar ? (
+              <details className="rounded-2xl bg-fundo p-3">
+                <summary className="text-sm font-medium">Enviar WhatsApp automático nesse dia</summary>
+                <div className="space-y-2 pt-2">
+                  <label className="flex min-h-11 items-center gap-3 text-sm"><input type="checkbox" name="enviar" className="size-5 shrink-0" />Aprovo o envio desta mensagem na data e hora acima</label>
+                  <label className="rotulo">Mensagem agendada<textarea name="mensagem" maxLength={1000} rows={3} defaultValue={`Oi ${c.nome.split(" ")[0]}, tudo bem? Passando para falar com você, como combinamos.`} className="campo" /></label>
+                  <p className="text-sm text-suave">Sai no horário de envio permitido (segunda a sábado). Se você concluir o lembrete antes, a mensagem é cancelada.</p>
+                </div>
+              </details>
+            ) : <p className="text-sm text-suave">Para agendar também a mensagem automática: registre a autorização do cliente e conecte seu WhatsApp.</p>}
             <Botao>Criar lembrete</Botao>
           </form>
         </section>

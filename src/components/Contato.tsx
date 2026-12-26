@@ -11,7 +11,7 @@ export default function Contato({ anuncio, link, consentimento }: { anuncio: str
   const dados = { anuncio, nome, telefone, aceito };
   return (
     <div className="space-y-3">
-      <a href={link} target="_blank" rel="noopener noreferrer" onClick={() => void registrarLead({ ...dados, tipo: "whatsapp" })} className="btn-1 w-full text-lg">
+      <a href={link} data-evento="whatsapp" target="_blank" rel="noopener noreferrer" onClick={() => void registrarLead({ ...dados, tipo: "whatsapp" })} className="btn-1 w-full text-lg">
         Chamar no WhatsApp
       </a>
       <details>

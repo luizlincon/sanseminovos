@@ -73,6 +73,11 @@ export async function criarTarefa(cliente: string, form: FormData) {
   const volta = `/painel/crm/${uuid(cliente)}`;
   const quando = String(form.get("quando"));
   if (!/^\d{4}-\d\d-\d\dT\d\d:\d\d$/.test(quando)) await voltar(volta, "Informe data e hora.", "erro");
+  if (form.get("enviar")) {
+    if (String(form.get("recorrencia") ?? "")) await voltar(volta, "O envio automático é de uma vez só: deixe “Repetir” em “Não”.", "erro");
+    await conferir(await sb.rpc("agendar_mensagem", { p_cliente: cliente, p_titulo: String(form.get("titulo")).trim().slice(0, 160), p_quando: deLocal(quando), p_texto: String(form.get("mensagem") ?? "") }), volta);
+    await voltar(volta, "Lembrete criado e mensagem agendada.");
+  }
   await conferir(await sb.from("tarefas_lembretes").insert({
     vendedor_id: vendedor.id, cliente_id: cliente, titulo: String(form.get("titulo")).trim().slice(0, 160),
     tipo: String(form.get("tipo")), vence_em: deLocal(quando), recorrencia: String(form.get("recorrencia") ?? ""),

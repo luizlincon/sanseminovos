@@ -15,6 +15,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: SITE },
     ...[...buscas].map((u) => ({ url: SITE + u })),
     ...(a.data ?? []).map((x) => ({ url: `${SITE}/anuncio/${x.id}`, lastModified: x.atualizado_em })),
-    ...(v.data ?? []).map((x) => ({ url: `${SITE}/loja/${x.slug}` })),
+    ...(v.data ?? []).map((x) => ({ url: `${SITE}/${x.slug}` })),
   ];
 }

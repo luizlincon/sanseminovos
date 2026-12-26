@@ -17,7 +17,7 @@ export async function salvarPerfil(form: FormData) {
     if (!d.endereco) await voltar(P, "Informe o endereço da loja.", "erro");
     await conferir(await sb.from("lojas").update({ endereco: d.endereco, horario: d.horario }).eq("vendedor_id", vendedor.id), P);
   }
-  revalidatePath(`/loja/${vendedor.slug}`);
+  revalidatePath(`/${vendedor.slug}`);
   await voltar(P, "Perfil salvo.");
 }
 export async function salvarEndereco(form: FormData) {

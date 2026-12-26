@@ -48,6 +48,6 @@ export async function favoritar(anuncio: string) {
 
 export async function avaliar(vendedor: string, slug: string, form: FormData) {
   const { sb } = await exigirLogin();
-  await conferir(await sb.rpc("avaliar", { p_vendedor: z.uuid().parse(vendedor), p_nota: Number(form.get("nota")), p_comentario: String(form.get("comentario") ?? "").slice(0, 500) }), `/loja/${slug}`);
-  await voltar(`/loja/${slug}`, "Avaliação enviada.");
+  await conferir(await sb.rpc("avaliar", { p_vendedor: z.uuid().parse(vendedor), p_nota: Number(form.get("nota")), p_comentario: String(form.get("comentario") ?? "").slice(0, 500) }), `/${slug}`);
+  await voltar(`/${slug}`, "Avaliação enviada.");
 }

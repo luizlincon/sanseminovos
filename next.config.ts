@@ -4,6 +4,9 @@ const nextConfig: NextConfig = {
   experimental: { serverActions: { bodySizeLimit: "9mb" } },
   images: { unoptimized: true },
   poweredByHeader: false,
+  async redirects() {
+    return [{ source: "/loja/:slug", destination: "/:slug", permanent: true }];
+  },
   async headers() {
     return [{ source: "/:path*", headers: [
       { key: "X-Content-Type-Options", value: "nosniff" },

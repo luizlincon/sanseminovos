@@ -398,6 +398,34 @@ await passo("fotos: pequena, repetida, capa, ordem e apagar", async () => {
   await ver(lojista, "Fotos (3)");
 });
 
+await passo("loja no endereço curto e painel de desempenho", async () => {
+  const antes = lojista.url();
+  const p = await pessoa();
+  await abrirAnuncio(p, "polo");
+  await p.getByRole("button", { name: "Ver foto 2" }).click();
+  const loja = await p.locator("a[data-loja]").getAttribute("href");
+  afirmar(/^\/[a-z0-9-]+$/.test(loja), `endereço da loja inesperado: ${loja}`);
+  await p.waitForTimeout(1500);
+  await p.goto(`${BASE}/loja${loja}`);
+  afirmar(new URL(p.url()).pathname === loja, "o endereço antigo não redirecionou");
+  await ver(p, "no estoque");
+  await lojista.goto(`${BASE}/painel/desempenho?dias=7`);
+  await ver(lojista, "Visitas por dia");
+  await ver(lojista, "Cada anúncio");
+  const polo = lojista.getByRole("article", { name: /Polo/ });
+  afirmar(!/Visitas\s*0\b/.test(await polo.innerText()), "a visita não foi contada");
+  await foto(lojista, "desempenho");
+  await lojista.goto(antes);
+});
+
+await passo("atendimento automático liga com um clique", async () => {
+  const antes = lojista.url();
+  await lojista.goto(`${BASE}/painel/whatsapp`);
+  await botao(lojista, "Aprovar textos e ligar").click();
+  await ver(lojista, "Atendimento automático ligado.");
+  await lojista.goto(antes);
+});
+
 await passo("descrição do veículo: salva e aparece no anúncio", async () => {
   await lojista.getByLabel("Descrição do veículo").fill(`Único dono, revisado ${run}`);
   await botao(lojista, "Salvar descrição").click();
@@ -505,7 +533,7 @@ await passo("sair encerra a sessão", async () => {
 
 // Abre todos os links internos de cada perfil e procura erro e imagem quebrada.
 async function varrer(nome, p) {
-  const fila = ["/", "/painel", "/comparar", "/financiamento", "/procuro", "/favoritos", "/mensagens", "/privacidade", ...(nome === "admin" ? ["/admin"] : [])];
+  const fila = ["/", "/painel", "/painel/desempenho", "/comparar", "/financiamento", "/procuro", "/favoritos", "/mensagens", "/privacidade", ...(nome === "admin" ? ["/admin"] : [])];
   const vistos = new Set();
   const ruins = [];
   while (fila.length && vistos.size < 120) {
