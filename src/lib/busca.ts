@@ -24,7 +24,7 @@ export async function buscar(f: Filtros, campos: string) {
   const perto = f.perto?.split(",").map(Number);
   const de = perto?.length === 2 && perto.every(Number.isFinite) && Math.abs(perto[0]) <= 90 && Math.abs(perto[1]) <= 180 ? (perto as [number, number]) : null;
   const raio = RAIOS.includes(Number(f.raio)) ? Number(f.raio) : RAIO_PADRAO;
-  const colunas = `${campos}, lat, lng, publicado_em, visualizacoes, vendedor_id`;
+  const colunas = `${campos}, lat, lng, publicado_em, visualizacoes, vendedor_id, ta_bonito`;
   let q = (de
     ? sb.rpc("anuncios_perto", { p_lat: de[0], p_lng: de[1], p_raio: raio }, { count: "exact" }).select(colunas)
     : sb.from("anuncios").select(colunas, { count: "exact" })
@@ -66,6 +66,10 @@ export async function buscar(f: Filtros, campos: string) {
   }));
   if (porDistancia) itens = itens.sort((a, b) => a.distancia! - b.distancia!).slice(inicio, inicio + POR_PAGINA);
   if (porRelevancia) {
+    // peso do "tá bonito" com decaimento (migration 0012); sem peso, vale 0
+    const { data: pesos } = await sb.rpc("ta_bonito_pesos", { p_ids: itens.map((a) => a.id) });
+    const pesoPorId = new Map(((pesos ?? []) as { anuncio_id: string; peso: number }[]).map((x) => [x.anuncio_id, Number(x.peso)]));
+    itens = itens.map((a) => ({ ...a, ta_bonito_peso: pesoPorId.get(a.id) ?? 0 })) as typeof itens;
     const ordenados = ordenarRelevancia(itens as unknown as AnuncioRelevancia[], { agora: Date.now(), perto: !!de, q: f.q });
     const ultimaPagina = Math.max(1, Math.ceil(ordenados.length / POR_PAGINA));
     const paginaReal = Math.min(pagina, ultimaPagina);

@@ -144,7 +144,7 @@ describe("adesivo abaixo da FIPE", () => {
   });
 });
 
-import { ordenarRelevancia, pontuar } from "../src/lib/relevancia";
+import { ordenarRelevancia, pontuar, pontosTaBonito, TETO_TA_BONITO } from "../src/lib/relevancia";
 describe("relevância da vitrine", () => {
   const base = { id: "1", marca: "Chevrolet", modelo: "Onix", versao: "LT", ano: 2022, km: 40000, preco: 70000, cidade: "Ceilândia", cambio: "manual", descricao: "x".repeat(90), ficha: { cor: "Prata", itens: ["Ar-condicionado"] }, fipe_valor: 75000, publicado_em: ha(1), visualizacoes: 50, vendedor_id: "v1", vendedores: { tipo: "loja", status: "aprovado", slug: "loja" }, fotos_anuncio: Array(8).fill({}) };
   it("anúncio completo e abaixo da FIPE vence anúncio velho e pelado", () => {
@@ -166,6 +166,33 @@ describe("relevância da vitrine", () => {
     expect(ordem[1].relevancia.nota).toBeLessThanOrEqual(ordem[0].relevancia.nota - 20);
     expect(pontuar({ ...base, distancia: 4 }, { agora, perto: true }).nota)
       .toBeGreaterThan(pontuar({ ...base, distancia: 60 }, { agora, perto: true }).nota);
+  });
+});
+
+describe("tá bonito 👌🏼 no ranking", () => {
+  const base = { id: "1", marca: "Chevrolet", modelo: "Onix", versao: "LT", ano: 2022, km: 40000, preco: 70000, cidade: "Ceilândia", cambio: "manual", descricao: "x".repeat(90), ficha: { cor: "Prata", itens: ["Ar-condicionado"] }, fipe_valor: 75000, publicado_em: ha(1), visualizacoes: 50, vendedor_id: "v1", vendedores: { tipo: "loja", status: "aprovado", slug: "loja" }, fotos_anuncio: Array(8).fill({}) };
+  it("curva com teto: primeiros valem mais e nunca passa de 8", () => {
+    expect(pontosTaBonito(0)).toBe(0);
+    expect(pontosTaBonito(-5)).toBe(0);
+    expect(pontosTaBonito(Number.NaN)).toBe(0);
+    expect(pontosTaBonito(10)).toBeGreaterThan(2);
+    expect(pontosTaBonito(25)).toBeGreaterThan(pontosTaBonito(10));
+    expect(pontosTaBonito(100000)).toBeLessThanOrEqual(TETO_TA_BONITO);
+    // decaimento: peso de like velho (meia-vida 30d) vale menos que like novo
+    expect(pontosTaBonito(100 * 0.5)).toBeLessThan(pontosTaBonito(100));
+  });
+  it("sobe no ranking com motivo, mas não premia sem foto nem preço suspeito", () => {
+    const sem = pontuar(base, { agora });
+    const com = pontuar({ ...base, ta_bonito: 128, ta_bonito_peso: 90 }, { agora });
+    expect(com.nota).toBeGreaterThan(sem.nota);
+    expect(com.nota - sem.nota).toBeLessThanOrEqual(TETO_TA_BONITO);
+    expect(com.motivos.join(" ")).toContain("128 tá bonito");
+    const semFoto = pontuar({ ...base, fotos_anuncio: [], ta_bonito: 500, ta_bonito_peso: 500 }, { agora });
+    const semFotoSemLike = pontuar({ ...base, fotos_anuncio: [] }, { agora });
+    expect(semFoto.nota).toBe(semFotoSemLike.nota);
+    const suspeito = pontuar({ ...base, preco: 30000, ta_bonito: 500, ta_bonito_peso: 500 }, { agora });
+    const suspeitoSemLike = pontuar({ ...base, preco: 30000 }, { agora });
+    expect(suspeito.nota).toBe(suspeitoSemLike.nota);
   });
 });
 

@@ -3,14 +3,18 @@ import { lerFicha } from "./ficha";
 /**
  * Relevância da vitrine: regra aberta e explicável, ninguém paga para subir.
  * Nota 0–100 = frescor 25 + distância 20 + preço×FIPE 20 + qualidade 20
- * + confiança 10 + engajamento 5, menos penalidades. Cada ponto tem motivo
+ * + confiança 10 + engajamento 5 + "tá bonito" até 8, menos penalidades.
+ * "Tá bonito" 👌🏼 é destaque orgânico com teto: nunca atropela preço/FIPE,
+ * distância ou frescor, não premia anúncio sem foto ou com preço suspeito e
+ * o peso já vem com decaimento (meia-vida de 30 dias, conta nova pesa 0,3 —
+ * ver migration 0012). Cada ponto tem motivo
  * em linguagem de comprador, exibível no card ("por que este carro está aqui").
  */
 export type AnuncioRelevancia = {
   id: string; marca: string; modelo: string; versao?: string; ano: number; km: number;
   preco: number | string; cidade: string; cambio?: string; descricao?: string; ficha?: unknown;
   fipe_valor?: number | null; publicado_em?: string | null; visualizacoes?: number | null;
-  vendedor_id?: string; distancia?: number;
+  vendedor_id?: string; distancia?: number; ta_bonito?: number | null; ta_bonito_peso?: number | null;
   vendedores?: { tipo?: string; status?: string; slug?: string } | null;
   fotos_anuncio?: unknown[] | null;
 };
@@ -19,6 +23,13 @@ export type Pontuacao = { nota: number; motivos: string[] };
 
 const norm = (s: string) => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
 const clamp = (n: number, min: number, max: number) => Math.min(max, Math.max(min, n));
+
+/** Pontos do "tá bonito": curva com teto de 8 — os primeiros valem mais. */
+export const TETO_TA_BONITO = 8;
+export function pontosTaBonito(peso: number): number {
+  if (!Number.isFinite(peso) || peso <= 0) return 0;
+  return TETO_TA_BONITO * (1 - Math.exp(-peso / 25));
+}
 
 export function pontuar(a: AnuncioRelevancia, ctx: ContextoRelevancia): Pontuacao {
   const motivos: string[] = [];
@@ -65,6 +76,15 @@ export function pontuar(a: AnuncioRelevancia, ctx: ContextoRelevancia): Pontuaca
   // Engajamento por dia (não total, que premia anúncio velho), com teto.
   const viewsDia = (a.visualizacoes ?? 0) / Math.max(1, idadeDias);
   nota += clamp(Math.log1p(viewsDia) * 1.6, 0, 5);
+
+  // "Tá bonito" 👌🏼: destaque orgânico com teto, sem premiar suspeito/sem foto.
+  const suspeito = fipe > 0 && preco > 0 && preco / fipe < 0.65;
+  if (fotos > 0 && !suspeito) nota += pontosTaBonito(a.ta_bonito_peso ?? 0);
+  const totalBonito = a.ta_bonito ?? 0;
+  if (totalBonito >= 10) {
+    const motivo = `${totalBonito} tá bonito 👌🏼`;
+    if (totalBonito >= 20) motivos.splice(1, 0, motivo); else motivos.push(motivo);
+  }
 
   if (idadeDias > 90) nota -= 30;
   else if (idadeDias > 45) nota -= 15;
