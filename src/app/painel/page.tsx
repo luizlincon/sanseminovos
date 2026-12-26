@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { lerNotificacoes } from "@/app/acoes/crm";
+import AtivarPush from "@/components/AtivarPush";
 import Botao from "@/components/Botao";
 import ListaTarefas, { type Tarefa } from "@/components/ListaTarefas";
 import { Temperatura } from "@/components/Assistente";
@@ -61,6 +62,7 @@ export default async function Hoje() {
         ))}
       </dl>
       {!!pendentes && <p className="rounded-2xl bg-chamada/40 p-4 font-semibold">{pendentes} visita{pendentes > 1 ? "s" : ""} esperando confirmação. <Link className="underline" href="/painel/visitas">Confirmar agora</Link></p>}
+      <AtivarPush contexto="Aviso de lead novo, mensagem no chat e lembrete do CRM neste aparelho." />
       <section className="card space-y-3">
         <h2>Quem chamar agora</h2>
         {!fazer.length && <p className="text-suave">Tudo em dia. Nenhum cliente esperando retorno agora — compartilhe sua loja ou cadastre quem passou no pátio.</p>}

@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import Link from "next/link";
 import { cookies } from "next/headers";
 import Aviso from "@/components/Aviso";
+import InstalarApp from "@/components/InstalarApp";
 import { MARCA, SITE, CIDADE_PADRAO } from "@/lib/marca";
 import "./globals.css";
 
@@ -10,6 +11,8 @@ export const metadata: Metadata = {
   title: { default: `${MARCA} — carros e motos seminovos em ${CIDADE_PADRAO}`, template: `%s · ${MARCA}` },
   description: `Carros e motos seminovos em ${CIDADE_PADRAO}, com vendedor identificado e contato direto pelo WhatsApp.`,
   openGraph: { siteName: MARCA, locale: "pt_BR", type: "website" },
+  appleWebApp: { capable: true, title: MARCA, statusBarStyle: "black-translucent" },
+  icons: { apple: "/icons/apple-touch-icon.png" },
 };
 export const viewport: Viewport = { themeColor: "#171512", width: "device-width", initialScale: 1, viewportFit: "cover" };
 
@@ -37,6 +40,7 @@ export default async function Layout({ children }: { children: React.ReactNode }
         </header>
         {aviso && <Aviso texto={String(aviso.texto)} tipo={aviso.tipo} />}
         <main className="mx-auto w-full max-w-7xl px-3 py-5 sm:px-4 sm:py-6">{children}</main>
+        <InstalarApp />
         <footer className="mx-auto max-w-7xl px-4 py-10 text-sm text-suave">
           <p>Nunca pague sinal sem ver o veículo e conferir a documentação. · <Link href="/privacidade" className="underline">Privacidade</Link></p>
         </footer>

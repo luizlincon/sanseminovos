@@ -3,6 +3,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { configurada, enviarTexto } from "@/lib/evolution";
 import { servico } from "@/lib/supabase/server";
 import { processarFila } from "@/lib/webhook";
+import { enviarPushPendentes } from "@/lib/push";
 
 function autorizado(req: NextRequest) {
   const s = process.env.CRON_SECRET;
@@ -19,6 +20,7 @@ export async function POST(req: NextRequest) {
   await sb.rpc("lembrar_visitas");
   let enviados = 0, erros = 0;
   await processarFila();
+  const push = await enviarPushPendentes().catch(() => 0);
   // sem Evolution a fila apenas espera; lembretes do painel continuam funcionando
   if (configurada()) {
     await sb.rpc("aplicar_regras");
@@ -36,5 +38,5 @@ export async function POST(req: NextRequest) {
       }
     }
   }
-  return NextResponse.json({ lembretes, enviados, erros });
+  return NextResponse.json({ lembretes, enviados, erros, push });
 }

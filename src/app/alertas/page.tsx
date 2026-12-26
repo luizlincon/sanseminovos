@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { alternarAlertaBusca, apagarBusca, lerAlertas } from "@/app/acoes/alertas";
+import AtivarPush from "@/components/AtivarPush";
 import Botao from "@/components/Botao";
 import { dataHora } from "@/lib/formato";
 import { exigirLogin } from "@/lib/sessao";
@@ -26,6 +27,7 @@ export default async function Alertas() {
         <p className="text-suave">Aviso de busca salva e de favorito que baixou de preço. Só o que você pediu; desligue quando quiser.</p>
       </div>
 
+      <AtivarPush contexto="Aviso quando a sua busca salva achar veículo ou um favorito baixar de preço. Nada de propaganda." />
       <section className="card space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2>Novidades{naoLidos > 0 && ` (${naoLidos})`}</h2>
