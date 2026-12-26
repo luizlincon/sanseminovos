@@ -14,7 +14,13 @@ export default function ListaTarefas({ itens, volta, agora }: { itens: Tarefa[];
           <li key={t.id} className={`rounded-2xl border p-3 ${atrasada ? "border-marca bg-red-50" : "border-linha"}`}>
             <p className="font-medium">{t.titulo}</p>
             <p className="text-sm text-suave">{atrasada && <strong className="text-marca-escura">Atrasada · </strong>}{dataHora(t.vence_em)}
-              {t.clientes_crm && <> · <Link className="underline" href={`/painel/crm/${t.cliente_id}`}>{t.clientes_crm.nome}</Link> · <a className="underline" href={waLink(t.clientes_crm.telefone, "")} target="_blank" rel="noopener noreferrer">{fone(t.clientes_crm.telefone)}</a></>}</p>
+</p>
+            {t.clientes_crm && (
+              <div className="text-sm">
+                <Link className="flex min-h-11 items-center underline" href={`/painel/crm/${t.cliente_id}`}>{t.clientes_crm.nome}</Link>
+                <a className="flex min-h-11 items-center underline" href={waLink(t.clientes_crm.telefone, "")} target="_blank" rel="noopener noreferrer">{fone(t.clientes_crm.telefone)}</a>
+              </div>
+            )}
             <div className="mt-2 flex gap-2">
               <form action={tarefa.bind(null, t.id, "concluir", volta)}><Botao className="btn-2">Concluir</Botao></form>
               <form action={tarefa.bind(null, t.id, "adiar", volta)}><Botao className="btn-2">Adiar 1 dia</Botao></form>

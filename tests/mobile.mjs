@@ -63,7 +63,7 @@ const visitante = await contexto();
 const anuncio = await primeiro(visitante, "/", "/anuncio/");
 await visitante.goto(BASE + anuncio);
 const loja = await visitante.locator('main a[href^="/loja/"]').first().getAttribute("href");
-for (const [n, u] of [["busca", "/"], ["busca-vazia", "/?q=zzzz"], ["anuncio", anuncio], ["loja", loja], ["entrar", "/entrar"], ["privacidade", "/privacidade"], ["nao-encontrado", "/nada"], ["procuro", "/procuro"], ["comparar-vazio", "/comparar"]]) await auditar(visitante, n, u);
+for (const [n, u] of [["busca", "/"], ["busca-vazia", "/?q=zzzz"], ["anuncio", anuncio], ["loja", loja], ["entrar", "/entrar"], ["privacidade", "/privacidade"], ["nao-encontrado", "/nada"], ["procuro", "/procuro"], ["financiamento", "/financiamento?valor=70000"], ["comparar-vazio", "/comparar"]]) await auditar(visitante, n, u);
 
 await visitante.goto(BASE + "/", { waitUntil: "networkidle" });
 const tres = await visitante.locator('main a[href^="/anuncio/"]').evaluateAll((as) => [...new Set(as.map((a) => a.getAttribute("href").split("/").pop()))].slice(0, 3));

@@ -25,11 +25,11 @@ export default async function Perfil({ params, searchParams }: P) {
   const f = await searchParams;
   const sb = publico();
   const [{ data: itens }, { data: notas }] = await Promise.all([
-    sb.from("anuncios").select(`${CAMPOS_CARD}, tipo`).eq("vendedor_id", v.id).eq("status", "ativo").order("publicado_em", { ascending: false }).limit(500),
+    sb.from("anuncios").select(CAMPOS_CARD).eq("vendedor_id", v.id).eq("status", "ativo").order("publicado_em", { ascending: false }).limit(500),
     sb.from("avaliacoes").select("id, autor, nota, comentario, criado_em").eq("vendedor_id", v.id).order("criado_em", { ascending: false }).limit(100),
   ]);
   const norm = (s: string) => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
-  const todos = (itens ?? []) as unknown as (Card & { tipo: string })[];
+  const todos = (itens ?? []) as unknown as Card[];
   const lista = todos.filter((a) => (!f.tipo || a.tipo === f.tipo) && (!f.q || norm(`${a.marca} ${a.modelo} ${a.versao} ${a.ano}`).includes(norm(f.q))));
   if (f.ordem === "menor") lista.sort((a, b) => Number(a.preco) - Number(b.preco));
   if (f.ordem === "maior") lista.sort((a, b) => Number(b.preco) - Number(a.preco));

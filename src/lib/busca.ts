@@ -14,6 +14,8 @@ const n = (v?: string) => (v ? numeroBR(v) : null);
 /** Remove caracteres que têm significado no filtro do PostgREST. */
 export const limpar = (s: string) => s.replace(/[,()%*\\_:."']/g, " ").trim().slice(0, 60);
 
+export const semAcento = (s: string) => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+
 export async function buscar(f: Filtros, campos: string) {
   const sb = publico();
   const perto = f.perto?.split(",").map(Number);
@@ -36,7 +38,7 @@ export async function buscar(f: Filtros, campos: string) {
   const termos = limpar(f.q ?? "").split(/\s+/).filter(Boolean).slice(0, 5);
   for (const t of termos) {
     const { data: lojas } = await sb.from("vendedores").select("id").ilike("nome_publico", `%${t}%`).limit(20);
-    const ors = ["marca", "modelo", "versao", "cidade"].map((c) => `${c}.ilike.%${t}%`);
+    const ors = [`busca.ilike.%${semAcento(t)}%`];
     if (lojas?.length) ors.push(`vendedor_id.in.(${lojas.map((l) => l.id).join(",")})`);
     q = q.or(ors.join(","));
   }

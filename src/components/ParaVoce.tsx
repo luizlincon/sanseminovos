@@ -16,9 +16,9 @@ export default async function ParaVoce() {
         </div>
       </section>
     );
-  let q = publico().from("anuncios").select(`${CAMPOS_CARD}, tipo, cambio`).eq("status", "ativo").eq("tipo", p.tipo).order("publicado_em", { ascending: false }).limit(500);
+  let q = publico().from("anuncios").select(`${CAMPOS_CARD}, cambio`).eq("status", "ativo").eq("tipo", p.tipo).order("publicado_em", { ascending: false }).limit(500);
   if (p.preco_max) q = q.lte("preco", p.preco_max * 1.1);
-  const lista = paraVoce(p, ((await q).data ?? []) as unknown as (Card & { tipo: string; cambio: string; marca: string })[]);
+  const lista = paraVoce(p, ((await q).data ?? []) as unknown as (Card & { cambio: string })[]);
   return (
     <section className="mb-6 space-y-3" aria-label="Para você">
       <div className="flex items-center justify-between gap-2"><h2>Para você</h2><Link href="/procuro" className="flex min-h-11 items-center text-sm underline">Ajustar</Link></div>

@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import { camposFaltando, combinam, sugerir, ultimoContato, type ClienteCerebro } from "../src/lib/cerebro";
 import { cnpjValido, cpfValido } from "../src/lib/documentos";
 import { numeroBR } from "../src/lib/numero";
+import { parcela, simularCompra, simularRefinanciamento } from "../src/lib/financiamento";
+import { parecidos } from "../src/lib/similares";
 import { comparar, type Comparavel } from "../src/lib/comparar";
 import { lerFicha } from "../src/lib/ficha";
 import { lerPref, paraVoce } from "../src/lib/preferencias";
@@ -85,4 +87,35 @@ describe("último contato", () => {
     expect(ultimoContato([{ tipo: "lead", criado_em: "2026-12-03" }], [{ ultima_de_vendedor: true, ultima_em: "2026-12-02" }])).toBe("2026-12-02");
     expect(ultimoContato([], [{ ultima_de_vendedor: false, ultima_em: "2026-12-02" }])).toBeUndefined();
   });
+});
+
+describe("financiamento", () => {
+  it("parcela da tabela Price", () => {
+    expect(parcela(10000, 2, 12)).toBeCloseTo(945.6, 1);
+    expect(parcela(1200, 0, 12)).toBe(100);
+    expect(parcela(0, 2, 12)).toBe(0);
+  });
+  it("com e sem entrada", () => {
+    expect(simularCompra(70000, 0, 2).financiado).toBe(70000);
+    expect(simularCompra(70000, 20000, 2).financiado).toBe(50000);
+    expect(simularCompra(70000, 90000, 2).prazos[0].parcela).toBe(0);
+  });
+  it("refinanciamento desconta o que ainda se deve", () => {
+    expect(simularRefinanciamento(100000, 70, 20000, 2)).toMatchObject({ credito: 70000, liberado: 50000 });
+    const semSobra = simularRefinanciamento(100000, 70, 80000, 2);
+    expect([semSobra.liberado, semSobra.prazos[0].parcela]).toEqual([0, 0]);
+    expect(simularRefinanciamento(100000, 500, 0, 2).credito).toBe(90000);
+  });
+});
+describe("parecidos", () => {
+  const a = (id: string, x: object = {}) => ({ id, tipo: "carro", preco: 70000, ano: 2021, km: 40000, cambio: "manual", combustivel: "flex", ...x });
+  it("mesmo tipo, faixa de preço e ano; o mais próximo primeiro", () => {
+    const r = parecidos([a("base")], [a("base"), a("moto", { tipo: "moto" }), a("caro", { preco: 150000 }), a("velho", { ano: 2010 }), a("longe", { preco: 85000, ano: 2018 }), a("perto", { preco: 71000 })]);
+    expect(r.map((x) => x.item.id)).toEqual(["perto", "longe"]);
+    expect(r[0].motivo).toContain("mesmo ano");
+  });
+  it("sem escolha não sugere nada", () => expect(parecidos([], [a("x")])).toEqual([]));
+});
+describe("ficha com milhar", () => {
+  it("1.000 litros continua mil", () => expect(lerFicha({ porta_malas_l: "1.000", consumo_cidade: "12,5" })).toEqual({ porta_malas_l: 1000, consumo_cidade: 12.5 }));
 });

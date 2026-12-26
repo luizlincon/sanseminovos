@@ -1,8 +1,9 @@
 import { z } from "zod";
+import { numeroBR } from "./numero";
 
 export const ITENS = ["Ar-condicionado", "Direção assistida", "Airbags", "Freios ABS", "Controle de estabilidade", "Câmera de ré", "Central multimídia", "Bancos de couro", "Chave reserva", "Manual do proprietário"];
 
-const num = (min: number, max: number) => z.preprocess((v) => (v === "" || v == null ? undefined : typeof v === "string" ? Number(v.replace(",", ".")) : v), z.number().min(min).max(max).optional()).catch(undefined);
+const num = (min: number, max: number) => z.preprocess((v) => (v === "" || v == null ? undefined : typeof v === "string" ? (numeroBR(v) ?? NaN) : v), z.number().min(min).max(max).optional()).catch(undefined);
 // .catch em cada campo: um valor estranho some sozinho sem derrubar a página
 export const fichaSchema = z.object({
   motor: z.string().trim().max(40).optional().catch(undefined),

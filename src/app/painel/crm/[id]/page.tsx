@@ -56,7 +56,7 @@ export default async function Ficha({ params }: { params: Promise<{ id: string }
               <form key={t.etiqueta_id} action={acao.removerEtiqueta.bind(null, c.id, t.etiqueta_id)}><button className="selo min-h-11 px-4" aria-label="Remover etiqueta">{(t.etiquetas as unknown as { nome: string }).nome} ✕</button></form>
             ))}
           </div>
-          <form action={acao.adicionarEtiqueta.bind(null, c.id)} className="flex gap-2"><input name="nome" placeholder="Etiqueta (quente, troca…)" aria-label="Nova etiqueta" maxLength={30} className="campo mt-0" /><Botao className="btn-2">Adicionar</Botao></form>
+          <form action={acao.adicionarEtiqueta.bind(null, c.id)} className="flex gap-2"><input name="nome" placeholder="Nova etiqueta" aria-label="Nova etiqueta" maxLength={30} className="campo mt-0" /><Botao className="btn-2">Adicionar</Botao></form>
           <a href={waLink(c.telefone, `Olá, ${c.nome.split(" ")[0]}!`)} target="_blank" rel="noopener noreferrer" className="btn-1 w-full">Abrir WhatsApp</a>
           <form action={acao.moverEtapaForm.bind(null, c.id)} className="space-y-2">
             <label className="rotulo">Etapa do funil<select name="etapa" defaultValue={c.etapa} key={c.etapa} className="campo">{ETAPAS.map(([v, t]) => <option key={v} value={v}>{t}</option>)}</select></label>

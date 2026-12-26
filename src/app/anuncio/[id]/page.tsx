@@ -7,6 +7,7 @@ import { denunciar, favoritar } from "@/app/acoes/publico";
 import { TEXTO_CONSENTIMENTO } from "@/lib/textos";
 import { iniciarChat } from "@/app/acoes/chat";
 import Botao from "@/components/Botao";
+import BotaoComparar from "@/components/BotaoComparar";
 import { lerFicha } from "@/lib/ficha";
 import { selo } from "@/components/CardAnuncio";
 import Compartilhar from "@/components/Compartilhar";
@@ -80,7 +81,8 @@ export default async function Anuncio({ params }: P) {
               <p className="pt-3 text-sm"><Link className="underline" href={`/entrar?volta=/anuncio/${a.id}`}>Entre ou crie sua conta</Link> para conversar pelo chat.</p>
             )}
           </details>
-          <Link href={`/comparar?ids=${a.id}`} className="btn-2 w-full">Comparar com outro</Link>
+          <BotaoComparar id={a.id} tipo={a.tipo} nome={`${titulo} ${a.ano}`} />
+          <Link href={`/financiamento?valor=${Math.round(Number(a.preco))}`} className="btn-2 w-full">Calcular parcelas</Link>
           <div className="flex gap-2">
             <form action={favoritar.bind(null, a.id)}><Botao className="btn-2" aria-pressed={favorito}>{favorito ? "♥ Salvo" : "♡ Favoritar"}</Botao></form>
             <Compartilhar titulo={titulo} />

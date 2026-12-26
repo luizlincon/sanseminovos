@@ -27,7 +27,7 @@ export default async function Clientes({ searchParams }: { searchParams: Promise
     <div className="space-y-3">
       <div className="flex items-center justify-between gap-2"><h1>Clientes</h1><Link href="/painel/crm/novo" className="btn-1">Novo cliente</Link></div>
       <form className="flex flex-wrap items-center gap-2">
-        <input name="q" defaultValue={f.q} placeholder="Nome, telefone, veículo ou etiqueta" aria-label="Buscar cliente" className="campo mt-0 max-w-xs rounded-full" />
+        <input name="q" defaultValue={f.q} placeholder="Buscar cliente" aria-label="Buscar cliente" className="campo mt-0 max-w-xs rounded-full" />
         <select name="etapa" defaultValue={f.etapa ?? ""} aria-label="Etapa" className="campo mt-0 w-auto rounded-full"><option value="">Todas as etapas</option>{ETAPAS.map(([v, t]) => <option key={v} value={v}>{t}</option>)}</select>
         <label className="chip gap-2"><input type="checkbox" name="vencidas" value="1" defaultChecked={!!f.vencidas} />Atrasadas</label>
         <button className="btn-2">Filtrar</button>

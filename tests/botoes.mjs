@@ -100,8 +100,8 @@ await passo("para você: pergunta, filtra, ajusta e esquece", async () => {
 
 await passo("comparador: adiciona 3, remove, filtra por preço", async () => {
   await abrirAnuncio(visitante, "polo");
-  await visitante.getByRole("link", { name: "Comparar com outro" }).click();
-  await ver(visitante, "Adicionar outro");
+  await botao(visitante, /^Comparar Volkswagen Polo/).click();
+  await ver(visitante, "Parecidos com a sua escolha");
   await visitante.getByRole("link", { name: "Comparar Fiat Uno 2014" }).click();
   await ver(visitante, "Vantagens do Polo 2021");
   await ver(visitante, "Quilometragem");
@@ -111,11 +111,50 @@ await passo("comparador: adiciona 3, remove, filtra por preço", async () => {
   await foto(visitante, "comparar-3");
   await visitante.getByRole("link", { name: "Remover" }).last().click();
   await ver(visitante, "Adicionar outro");
+  await visitante.getByText("Filtrar por preço").click();
   await visitante.getByLabel("Até", { exact: true }).fill("1");
   await botao(visitante, "Filtrar opções").click();
   await ver(visitante, "Nenhum veículo com esses filtros.");
   await visitante.goto(`${BASE}/comparar?ids=lixo,%3Cscript%3E&tipo=moto`);
   await ver(visitante, "Comparar motos");
+});
+
+await passo("comparar direto dos cartões soma os veículos", async () => {
+  const p = await pessoa();
+  await p.goto(BASE);
+  await botao(p, /^Comparar Volkswagen Polo/).click();
+  await p.waitForURL(/comparar\?ids=/);
+  await p.goto(BASE);
+  await botao(p, /^Comparar Chevrolet Onix/).click();
+  await ver(p, "Vantagens do Polo 2021");
+  await ver(p, "Vantagens do Onix 2022");
+});
+
+await passo("financiamento e refinanciamento", async () => {
+  await abrirAnuncio(visitante, "polo");
+  await visitante.getByRole("link", { name: "Calcular parcelas" }).click();
+  await ver(visitante, "Juros de veículos hoje");
+  await ver(visitante, /ao mês/);
+  await ver(visitante, "60x");
+  const lista = visitante.getByRole("region", { name: "Simulador" }).locator("li").first();
+  const semEntrada = await lista.innerText();
+  await visitante.getByLabel(/^Entrada/).fill("20.000");
+  afirmar((await lista.innerText()) !== semEntrada, "a entrada não mudou a parcela");
+  await visitante.getByLabel("Juros ao mês (%)").fill("99");
+  await ver(visitante, "Informe uma taxa entre 0 e 20%");
+  await visitante.getByLabel("Juros ao mês (%)").fill("2");
+  await botao(visitante, "Refinanciar meu carro").click();
+  await visitante.getByLabel("Quanto vale o seu carro (R$)").fill("100.000");
+  await visitante.getByLabel("Quanto ainda deve nele (R$)").fill("20.000");
+  await ver(visitante, "R$ 50.000");
+  await visitante.getByLabel("Quanto ainda deve nele (R$)").fill("80.000");
+  await ver(visitante, "O que você ainda deve é maior");
+  await foto(visitante, "financiamento");
+});
+
+await passo("busca sem acento", async () => {
+  await visitante.goto(`${BASE}/?q=aguas claras`);
+  await ver(visitante, "1 resultado");
 });
 
 await passo("raio em km pela localização", async () => {
@@ -449,7 +488,7 @@ await passo("sair encerra a sessão", async () => {
 
 // Abre todos os links internos de cada perfil e procura erro e imagem quebrada.
 async function varrer(nome, p) {
-  const fila = ["/", "/painel", "/comparar", "/procuro", "/favoritos", "/mensagens", "/privacidade", ...(nome === "admin" ? ["/admin"] : [])];
+  const fila = ["/", "/painel", "/comparar", "/financiamento", "/procuro", "/favoritos", "/mensagens", "/privacidade", ...(nome === "admin" ? ["/admin"] : [])];
   const vistos = new Set();
   const ruins = [];
   while (fila.length && vistos.size < 120) {

@@ -11,7 +11,10 @@
 }
 
 @layer base {
-  body { background: var(--color-fundo); color: var(--color-tinta); -webkit-font-smoothing: antialiased; }
+  body { background: var(--color-fundo); color: var(--color-tinta); -webkit-font-smoothing: antialiased; overflow-wrap: anywhere; }
+  /* itens de grade e flex podem encolher; senão um texto longo empurra a tela toda */
+  :where(main *) { min-width: 0; }
+  select { text-overflow: ellipsis; }
   h1 { @apply text-3xl font-semibold tracking-tight md:text-4xl; }
   h2 { @apply text-xl font-semibold tracking-tight; }
   summary { min-height: 2.75rem; padding-block: .625rem; cursor: pointer; }
@@ -27,6 +30,9 @@
   .chip-on { @apply border-tinta bg-tinta text-white; }
   .card { @apply rounded-3xl border border-linha bg-white p-5 shadow-[0_2px_12px_rgba(0,0,0,.04)]; }
   .campo { @apply mt-1 block min-h-12 w-full rounded-2xl border border-linha bg-white px-4 text-base; }
+  select.campo { @apply pr-1 pl-2.5; }
+  /* celular muito estreito: um campo por linha nos filtros */
+  @media (max-width: 359px) { form .grid-cols-2:has(select) { grid-template-columns: minmax(0, 1fr); } form .grid-cols-2:has(select) > * { grid-column: 1 / -1; } }
   textarea.campo { @apply py-3; }
   .rotulo { @apply block text-sm font-medium text-suave; }
   .selo { @apply inline-flex items-center rounded-full bg-fundo px-2.5 py-0.5 text-xs font-medium text-tinta; }

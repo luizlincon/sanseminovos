@@ -42,7 +42,7 @@ const ano = new Date().getFullYear() + 1;
 const esquemaAnuncio = z.object({
   tipo: z.enum(["carro", "moto"]), marca: z.string().trim().min(2).max(40), modelo: z.string().trim().min(1).max(60), versao: txt(60),
   ano: z.coerce.number().int().min(1950).max(ano),
-  km: z.string().transform(digitos).pipe(z.string().min(1)).transform(Number),
+  km: z.string().transform(digitos).pipe(z.string().min(1)).transform(Number).pipe(z.number().max(2_000_000)),
   preco: z.string().transform((s) => numeroBR(s) ?? 0).pipe(z.number().positive().max(99_999_999)),
   lat: z.string().default("").transform((s) => (s ? Number(s) : null)).pipe(z.number().min(-34).max(6).nullable()),
   lng: z.string().default("").transform((s) => (s ? Number(s) : null)).pipe(z.number().min(-75).max(-34).nullable()),
