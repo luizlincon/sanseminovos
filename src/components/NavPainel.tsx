@@ -49,6 +49,7 @@ export default function NavPainel({ loja, seloLoja, contadores }: { loja: string
   return (
     <>
       <aside className="sticky top-20 hidden h-fit rounded-[26px] bg-tinta p-4 text-white lg:block" aria-label="Painel do vendedor">
+        <img src="/logo-san-seminovos-branca.png" alt="San Seminovos" className="mb-3 h-7 w-auto px-2" />
         <p className="px-2 text-lg leading-tight font-extrabold">{loja}</p>
         <p className="mt-1 px-2"><span className="selo-verificado">{seloLoja}</span></p>
         <div className="mt-4 grid gap-2">
