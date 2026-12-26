@@ -19,7 +19,7 @@ while :; do
     sb_secret_*|eyJ*) ;;
     *) echo "Chegaram ${#SECRETA} caracteres que não são a chave (ela começa com sb_secret_). Copie de novo pelo ícone de copiar."; continue ;;
   esac
-  codigo=$(curl -s -o /dev/null -w '%{http_code}' -H @<(printf 'apikey: %s\n' "$SECRETA") "https://$REF.supabase.co/auth/v1/admin/users?per_page=1")
+  codigo=$(curl -s -o /dev/null -w "%{http_code}" -H @<(printf "apikey: %s\n" "$SECRETA"; case $SECRETA in eyJ*) printf "Authorization: Bearer %s\n" "$SECRETA";; esac) "https://$REF.supabase.co/auth/v1/admin/users?per_page=1")
   [ "$codigo" = 200 ] && break
   echo "O Supabase recusou essa chave (resposta $codigo, ${#SECRETA} caracteres). Copie de novo."
 done
