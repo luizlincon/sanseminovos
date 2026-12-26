@@ -13,7 +13,7 @@ export function Assistente({ s, faltando, carros, telefone }: { s: Sugestao | nu
       {s?.mensagem && (
         <>
           <p className="rounded-2xl bg-fundo p-3 text-sm">{s.mensagem}</p>
-          <a className="btn-1 w-full" href={waLink(telefone, s.mensagem)} target="_blank" rel="noopener noreferrer">Revisar e enviar no WhatsApp</a>
+          <a className="btn-zap w-full" href={waLink(telefone, s.mensagem)} target="_blank" rel="noopener noreferrer">Revisar e enviar no WhatsApp</a>
         </>
       )}
       {faltando.length > 0 && <p className="text-sm text-suave">Completar no perfil: {faltando.join(", ")}.</p>}

@@ -20,10 +20,10 @@ export default async function MinhaLoja() {
     </form>
   );
   return (
-    <div className="mx-auto max-w-lg space-y-4">
+    <div className="mx-auto max-w-2xl space-y-4">
       <h1>Minha loja digital</h1>
       <section className="card space-y-3">
-        <p className="break-all text-sm">{SITE}/<strong>{v.slug}</strong></p>
+        <p className="text-sm text-suave">Endereço da sua loja (toque para selecionar e copiar):</p><p className="rounded-2xl bg-fundo p-3 font-semibold break-all select-all">{SITE}/{v.slug}</p>
         {v.status === "aprovado" ? <div className="flex flex-wrap gap-2"><Link href={`/${v.slug}`} className="btn-1">Ver minha loja</Link><Compartilhar titulo={v.nome_publico} url={`/${v.slug}`} /></div>
           : <p className="text-sm text-suave">A página aparece depois da verificação.</p>}
         <form action={salvarEndereco} className="space-y-2">

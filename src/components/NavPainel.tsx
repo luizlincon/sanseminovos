@@ -1,0 +1,78 @@
+"use client";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { sair } from "@/app/acoes/conta";
+
+export type Contadores = { hoje: number; clientes: number; chat: number; visitas: number };
+const ITENS: [string, string, keyof Contadores | null][] = [
+  ["/painel", "Hoje", "hoje"],
+  ["/painel/crm", "Clientes", "clientes"],
+  ["/painel/anuncios", "Anúncios", null],
+  ["/mensagens", "Chat", "chat"],
+  ["/painel/visitas", "Visitas", "visitas"],
+  ["/painel/desempenho", "Desempenho", null],
+  ["/painel/whatsapp", "WhatsApp", null],
+  ["/painel/loja", "Minha loja", null],
+];
+const ativo = (path: string, href: string) =>
+  href === "/painel" ? path === "/painel" : path === href || path.startsWith(`${href}/`);
+const numero = ({ contadores, chave }: { contadores: Contadores; chave: keyof Contadores | null }) =>
+  chave && contadores[chave] > 0 ? (
+    <span className="ml-auto rounded-full bg-marca px-2 py-0.5 text-xs font-extrabold text-white" aria-label={`${contadores[chave]} pendências`}>
+      {contadores[chave]}
+    </span>
+  ) : null;
+
+/** Sidebar preta no desktop, navegação inferior no celular. */
+export default function NavPainel({ loja, seloLoja, contadores }: { loja: string; seloLoja: string; contadores: Contadores }) {
+  const path = usePathname() ?? "";
+  return (
+    <>
+      <aside className="sticky top-20 hidden h-fit rounded-[26px] bg-tinta p-4 text-white lg:block" aria-label="Painel do vendedor">
+        <p className="px-2 text-lg leading-tight font-extrabold">{loja}</p>
+        <p className="mt-1 px-2"><span className="selo-verificado">{seloLoja}</span></p>
+        <div className="mt-4 grid gap-2">
+          <Link href="/painel/anuncios/novo" className="btn-1 w-full">+ Anunciar veículo</Link>
+          <Link href="/painel/crm/novo" className="btn w-full border border-white/30 text-white hover:bg-white/10">+ Novo cliente</Link>
+        </div>
+        <nav className="mt-4 grid gap-1">
+          {ITENS.map(([href, rotulo, chave]) => (
+            <Link key={href} href={href} aria-current={ativo(path, href) ? "page" : undefined}
+              className={`flex min-h-11 items-center rounded-full px-4 font-semibold transition ${ativo(path, href) ? "bg-papel text-tinta" : "text-white/85 hover:bg-white/10"}`}>
+              {rotulo}{numero({ contadores, chave })}
+            </Link>
+          ))}
+        </nav>
+        <form action={sair} className="mt-4 border-t border-white/15 pt-3">
+          <button className="flex min-h-11 w-full items-center rounded-full px-4 font-semibold text-white/85 hover:bg-white/10">Sair</button>
+        </form>
+      </aside>
+
+      {/* celular: barra inferior do painel, por cima da barra geral */}
+      <nav aria-label="Painel do vendedor" className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t border-linha bg-papel/95 pb-[env(safe-area-inset-bottom)] text-xs shadow-[0_-2px_14px_rgba(60,45,20,.14)] backdrop-blur lg:hidden">
+        {ITENS.slice(0, 4).map(([href, rotulo, chave]) => (
+          <Link key={href} href={href} aria-current={ativo(path, href) ? "page" : undefined}
+            className={`relative grid min-h-14 place-items-center font-bold ${ativo(path, href) ? "text-marca" : ""}`}>
+            {rotulo}
+            {chave && contadores[chave] > 0 && (
+              <span className="absolute top-1 right-[18%] rounded-full bg-marca px-1.5 text-[11px] font-extrabold text-white">{contadores[chave]}</span>
+            )}
+          </Link>
+        ))}
+        <details className="relative">
+          <summary className="grid min-h-14 list-none place-items-center font-bold [&::-webkit-details-marker]:hidden">Mais</summary>
+          <div className="absolute right-2 bottom-16 grid w-56 gap-1 rounded-[22px] border border-linha bg-papel p-2 shadow-xl">
+            <Link href="/painel/anuncios/novo" className="btn-1 w-full">+ Anunciar veículo</Link>
+            <Link href="/painel/crm/novo" className="btn-2 w-full">+ Novo cliente</Link>
+            {ITENS.slice(4).map(([href, rotulo, chave]) => (
+              <Link key={href} href={href} className={`flex min-h-11 items-center rounded-full px-4 font-semibold ${ativo(path, href) ? "bg-tinta text-white" : "hover:bg-fundo"}`}>
+                {rotulo}{numero({ contadores, chave })}
+              </Link>
+            ))}
+            <form action={sair}><button className="flex min-h-11 w-full items-center rounded-full px-4 font-semibold hover:bg-fundo">Sair</button></form>
+          </div>
+        </details>
+      </nav>
+    </>
+  );
+}

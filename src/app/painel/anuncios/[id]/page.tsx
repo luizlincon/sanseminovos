@@ -16,7 +16,7 @@ export default async function Editar({ params }: { params: Promise<{ id: string 
   const { data: a } = await sb.from("anuncios").select("*, fotos_anuncio(id, path, ordem, capa)").eq("id", id).eq("vendedor_id", vendedor.id).maybeSingle();
   if (!a) notFound();
   const fotos = [...a.fotos_anuncio].sort((x, y) => x.ordem - y.ordem);
-  const status = (s: "ativo" | "pausado" | "vendido", t: string, cls = "btn-2") => <form action={mudarStatus.bind(null, a.id, s)}><Botao className={cls}>{t}</Botao></form>;
+  const status = (s: "ativo" | "pausado" | "vendido", t: string, cls = "btn-2") => <form action={mudarStatus.bind(null, a.id, s, undefined)}><Botao className={cls}>{t}</Botao></form>;
   return (
     <div className="mx-auto max-w-lg space-y-4">
       <h1 className="text-2xl">{a.marca} {a.modelo} {a.ano}</h1>

@@ -26,13 +26,13 @@ export default async function Desempenho({ searchParams }: { searchParams: Promi
   ];
   return (
     <div className="space-y-4">
-      <h1>Desempenho</h1>
+      <div><h1>Desempenho</h1><p className="text-suave">Número real do seu estoque: quem viu, quem favoritou, quem chamou. Anúncio com visita e sem conversa pede foto ou preço novo.</p></div>
       <nav className="flex flex-wrap gap-2" aria-label="Período">
         {[7, 30, 90].map((n) => <Link key={n} href={`/painel/desempenho?dias=${n}`} aria-current={n === dias ? "page" : undefined} className={`chip ${n === dias ? "chip-on" : ""}`}>{n} dias</Link>)}
       </nav>
       <dl className="grid grid-cols-2 gap-3 md:grid-cols-4">
         {cartoes.map(([r, v]) => (
-          <div key={r} className="card p-4"><dt className="text-sm text-suave">{r}</dt><dd className="text-2xl font-semibold">{v}</dd></div>
+          <div key={r} className="card p-4"><dt className="text-sm text-suave">{r}</dt><dd className="text-2xl font-extrabold tabular-nums">{v}</dd></div>
         ))}
       </dl>
       <section className="card space-y-2">
@@ -53,7 +53,7 @@ export default async function Desempenho({ searchParams }: { searchParams: Promi
                 <div key={r}><dt className="text-suave">{r}</dt><dd className="font-semibold">{v}</dd></div>
               ))}
             </dl>
-            {dicas(a).length > 0 && <ul className="space-y-1 rounded-2xl bg-fundo p-3 text-sm">{dicas(a).map((x) => <li key={x}>💡 {x}</li>)}</ul>}
+            {dicas(a).length > 0 && <ul className="space-y-1 rounded-2xl bg-fundo p-3 text-sm">{dicas(a).map((x) => <li key={x}><strong>Leitura:</strong> {x}</li>)}</ul>}
           </article>
         ))}
       </section>

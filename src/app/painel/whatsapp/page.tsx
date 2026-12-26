@@ -36,8 +36,11 @@ export default async function WhatsApp() {
     <div className="space-y-4">
       <h1>WhatsApp</h1>
       <p className="rounded-2xl bg-amber-50 p-4 text-sm text-amber-900">O WhatsApp pode restringir números que abusam de mensagens ou usam conexões não oficiais. Os limites abaixo reduzem o risco, mas não garantem imunidade. Só envie para quem autorizou.</p>
-      <section className="card space-y-3">
-        <h2>Conexão: {i?.status === "conectado" ? "conectado ✓" : i?.status === "pareando" ? "aguardando leitura" : "desconectado"}</h2>
+      <section className={`card space-y-3 border-2 ${i?.status === "conectado" ? "border-sinal" : "border-marca"}`}>
+        <h2>{i?.status === "conectado" ? "WhatsApp conectado" : i?.status === "pareando" ? "Aguardando leitura do QR" : "WhatsApp desconectado"}</h2>
+        <p className="text-sm text-suave">{i?.status === "conectado"
+          ? "Lembretes e regras aprovadas saem por este número, dentro dos limites abaixo."
+          : "Sem conectar, nenhum lembrete automático sai. Aponte a câmera do celular da loja para o QR grande abaixo."}</p>
         {i?.ultimo_erro && <p className="text-sm text-marca-escura">Último erro: {i.ultimo_erro}</p>}
         {i?.pausado_em && <form action={acao.retomar} className="space-y-2"><p className="text-marca-escura">Envios pausados após erros seguidos.</p><Botao>Retomar envios</Botao></form>}
         {i?.status === "conectado" ? <form action={acao.desconectar}><Botao className="btn-2">Desconectar</Botao></form> : <Parear />}
@@ -62,7 +65,7 @@ export default async function WhatsApp() {
       )}
       <section className="card space-y-3"><h2>Modelos de mensagem</h2>{modelos?.map(formModelo)}<details><summary className="min-h-11 cursor-pointer font-medium">Novo modelo</summary>{formModelo()}</details></section>
       <section className="card space-y-3">
-        <h2>Regras automáticas</h2>
+        <h2>Regras automáticas (só valem com a sua aprovação)</h2>
         <p className="text-sm text-suave">A resposta automática vai só para quem mandou mensagem primeiro. As demais, só para clientes com consentimento. Telefone digitado no site só entra depois que o próprio número mandar mensagem.</p>
         {GATILHOS.map(([g, titulo, dias]) => {
           const r = regras?.find((x) => x.gatilho === g);

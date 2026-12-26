@@ -18,6 +18,11 @@ export default async function Hoje() {
     sb.from("clientes_crm").select("*, interacoes(criado_em, tipo), tarefas_lembretes(vence_em, status), conversas(ultima_de_vendedor, ultima_em, lida_vendedor_em)").eq("vendedor_id", vendedor.id).limit(1000),
     sb.from("notificacoes").select("id, texto, cliente_id, criado_em").eq("vendedor_id", vendedor.id).is("lida_em", null).order("criado_em", { ascending: false }).limit(20),
   ]);
+  const inicioHoje = new Date(`${new Date(agora - 3 * 3600_000).toISOString().slice(0, 10)}T00:00:00-03:00`).toISOString();
+  const [{ count: leadsHoje }, { count: ativos }] = await Promise.all([
+    sb.from("leads").select("id", { count: "exact", head: true }).eq("vendedor_id", vendedor.id).gte("criado_em", inicioHoje),
+    sb.from("anuncios").select("id", { count: "exact", head: true }).eq("vendedor_id", vendedor.id).eq("status", "ativo"),
+  ]);
   const { count: pendentes } = await sb.from("visitas").select("id", { count: "exact", head: true }).eq("vendedor_id", vendedor.id).eq("status", "pendente").gt("quando", new Date(agora).toISOString());
   type Linha = ClienteCerebro & { id: string; telefone: string; interacoes: { criado_em: string; tipo: string }[]; tarefas_lembretes: { vence_em: string; status: string }[]; conversas: { ultima_de_vendedor: boolean; ultima_em: string }[] };
   const fazer = ((clientes ?? []) as unknown as Linha[]).map((c) => ({
@@ -33,29 +38,45 @@ export default async function Hoje() {
   const aberto = clientes?.filter((c) => c.etapa !== "fechado" && c.etapa !== "perdido") ?? [];
   return (
     <div className="space-y-5">
-      <h1>Olá, {vendedor.nome_publico}</h1>
+      <div>
+        <p className="text-xs font-bold tracking-[0.18em] text-suave uppercase">{new Date(agora).toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo", weekday: "long", day: "numeric", month: "long" })}</p>
+        <h1>Hoje na {vendedor.nome_publico}</h1>
+      </div>
       {vendedor.status !== "aprovado" && (
         <p className="rounded-2xl bg-amber-50 p-4 text-amber-900">
           {vendedor.status === "pendente" ? "Verificação em análise. Você já pode cadastrar clientes e preparar anúncios." : `Verificação recusada: ${vendedor.motivo_status}`}
         </p>
       )}
-      <div className="flex flex-wrap gap-2"><Link href="/painel/crm/novo" className="btn-1">Novo cliente</Link><Link href="/painel/anuncios/novo" className="btn-2">Anunciar veículo</Link>{vendedor.tipo === "loja" && <Link href="/painel/visitas" className="btn-2">Visitas{!!pendentes && ` (${pendentes} a confirmar)`}</Link>}</div>
+      <dl className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+        {([
+          ["Leads novos hoje", String(leadsHoje ?? 0), "/painel/desempenho"],
+          ["Clientes para chamar", String(fazer.length), "/painel/crm"],
+          ["Valor em negociação", dinheiro(aberto.reduce((s, c) => s + Number(c.orcamento ?? 0), 0)), "/painel/crm"],
+          ["Anúncios ativos", String(ativos ?? 0), "/painel/anuncios"],
+        ] as const).map(([rotulo, valor, href]) => (
+          <Link key={rotulo} href={href} className="card p-4 transition hover:-translate-y-0.5">
+            <dt className="text-sm text-suave">{rotulo}</dt>
+            <dd className="preco text-[26px] text-tinta">{valor}</dd>
+          </Link>
+        ))}
+      </dl>
+      {!!pendentes && <p className="rounded-2xl bg-chamada/40 p-4 font-semibold">{pendentes} visita{pendentes > 1 ? "s" : ""} esperando confirmação. <Link className="underline" href="/painel/visitas">Confirmar agora</Link></p>}
       <section className="card space-y-3">
-        <h2>O que fazer agora</h2>
-        {!fazer.length && <p className="text-suave">Tudo em dia com seus clientes.</p>}
+        <h2>Quem chamar agora</h2>
+        {!fazer.length && <p className="text-suave">Tudo em dia. Nenhum cliente esperando retorno agora — compartilhe sua loja ou cadastre quem passou no pátio.</p>}
         {fazer.map(({ c, s }) => (
           <div key={c.id} className="rounded-2xl border border-linha p-3">
             <Link href={`/painel/crm/${c.id}`} className="block min-h-11">
               <p className="flex items-center justify-between gap-2 font-medium"><span className="truncate">{c.nome}</span><Temperatura t={s!.temperatura} /></p>
               <p className="text-sm"><strong>{s!.acao}</strong> <span className="text-suave">· {s!.motivo}</span></p>
             </Link>
-            {s!.mensagem && <a className="btn-2 mt-2" href={waLink(c.telefone, s!.mensagem)} target="_blank" rel="noopener noreferrer">WhatsApp com texto pronto</a>}
+            {s!.mensagem && <a className="btn-zap mt-2" href={waLink(c.telefone, s!.mensagem)} target="_blank" rel="noopener noreferrer">WhatsApp com texto pronto</a>}
           </div>
         ))}
       </section>
       <section className="card space-y-3">
-        <h2>Para hoje ({tarefas?.length ?? 0})</h2>
-        {tarefas?.length ? <ListaTarefas itens={tarefas as unknown as Tarefa[]} volta="/painel" agora={agora} /> : <p className="text-suave">Nada pendente para hoje.</p>}
+        <h2>Lembretes de hoje ({tarefas?.length ?? 0})</h2>
+        {tarefas?.length ? <ListaTarefas itens={tarefas as unknown as Tarefa[]} volta="/painel" agora={agora} /> : <p className="text-suave">Nenhum lembrete vencendo hoje. Ao falar com um cliente, deixe o próximo retorno marcado na ficha dele.</p>}
       </section>
       {!!notas?.length && (
         <section className="card space-y-2">
@@ -68,7 +89,12 @@ export default async function Hoje() {
         <h2>Funil</h2>
         <p className="mb-3 text-suave">Valor em negociação (orçamentos): {dinheiro(aberto.reduce((s, c) => s + Number(c.orcamento ?? 0), 0))}</p>
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-          {ETAPAS.map(([c, t]) => <Link key={c} href={`/painel/crm?etapa=${c}`} className="rounded-2xl bg-fundo p-3"><span className="block text-2xl font-semibold">{clientes?.filter((x) => x.etapa === c).length ?? 0}</span><span className="text-sm">{t}</span></Link>)}
+          {ETAPAS.map(([c, t]) => { const daEtapa = clientes?.filter((x) => x.etapa === c) ?? []; return (
+            <Link key={c} href={`/painel/crm?etapa=${c}`} className="rounded-2xl bg-fundo p-3 transition hover:bg-linha/60">
+              <span className="block text-2xl font-extrabold tabular-nums">{daEtapa.length}</span>
+              <span className="block text-sm font-semibold">{t}</span>
+              <span className="block text-xs text-suave">{dinheiro(daEtapa.reduce((s, x) => s + Number(x.orcamento ?? 0), 0))} em orçamento</span>
+            </Link>); })}
         </div>
       </section>
     </div>

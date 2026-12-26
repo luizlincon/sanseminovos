@@ -66,10 +66,10 @@ export async function salvarAnuncio(id: string | null, form: FormData) {
   await voltar(`/painel/anuncios/${r.data!.id}`, r.data!.em_revisao ? "Salvo. O preço está bem abaixo da referência e passará por revisão." : id ? "Anúncio salvo." : "Rascunho salvo. Agora envie as fotos.");
 }
 
-export async function mudarStatus(id: string, status: "ativo" | "pausado" | "vendido" | "rascunho") {
+export async function mudarStatus(id: string, status: "ativo" | "pausado" | "vendido" | "rascunho", voltaLista?: string) {
   const { sb, vendedor } = await exigirVendedor();
   const s = z.enum(["ativo", "pausado", "vendido", "rascunho"]).parse(status);
-  const volta = `/painel/anuncios/${z.uuid().parse(id)}`;
+  const volta = voltaLista === "/painel/anuncios" ? voltaLista : `/painel/anuncios/${z.uuid().parse(id)}`;
   await conferir(await sb.from("anuncios").update({ status: s }).eq("id", id).eq("vendedor_id", vendedor.id), volta);
   await voltar(volta, { ativo: "Anúncio publicado.", pausado: "Anúncio pausado.", vendido: "Marcado como vendido. Parabéns!", rascunho: "Voltou para rascunho." }[s]);
 }
