@@ -6,17 +6,22 @@ set -euo pipefail
 cd /opt/sanseminovos
 ENVF=.env.production
 
-echo
-echo "Senha do BANCO (a que você criou junto com o projeto no Supabase)."
-read -rsp "Cole e aperte Enter (não aparece na tela): " SENHA </dev/tty; echo
+# senha salva no servidor (infra/guardar-senha.sh); sem ela, pede no terminal
+if [ -r /root/.sanseminovos-db ]; then
+  SENHA=$(cat /root/.sanseminovos-db)
+else
+  echo
+  echo "Senha do BANCO (a que você criou junto com o projeto no Supabase)."
+  read -rsp "Cole e aperte Enter (não aparece na tela): " SENHA </dev/tty; echo
+fi
 [ -n "$SENHA" ] || { echo "Não chegou nada. Nada mudou."; exit 1; }
-export SENHA
+export SENHA PGPASSWORD="$SENHA"
 
 export PGURL_SEM_SENHA="postgresql://postgres.dizaoghyudypeixpebis@aws-2-us-east-1.pooler.supabase.com:5432/postgres"
 mkdir -p -m 700 /root/copias-sanseminovos
 ARQ="antes-$(date +%Y%m%d-%H%M%S).dump"
 echo "Fazendo cópia de segurança dos dados..."
-docker run --rm -e PGPASSWORD="$SENHA" -v /root/copias-sanseminovos:/c postgres:17 pg_dump "$PGURL_SEM_SENHA" -n public -Fc -f "/c/$ARQ" \
+docker run --rm -e PGPASSWORD -v /root/copias-sanseminovos:/c postgres:17 pg_dump "$PGURL_SEM_SENHA" -n public -Fc -f "/c/$ARQ" \
   || { echo; echo "Não deu para copiar o banco (confira a senha). Nada mudou."; exit 1; }
 chmod 600 "/root/copias-sanseminovos/$ARQ"
 echo "Cópia: /root/copias-sanseminovos/$ARQ"
@@ -29,8 +34,8 @@ docker run --rm -e SENHA -v "$PWD":/app:ro -w /tmp node:22 sh -ec '
   npx -y "supabase@$(node -p "require(\"./package.json\").devDependencies.supabase")" db push --db-url "$URL" --yes' \
   || { echo; echo "Não deu para atualizar o banco (confira a senha). O site continua na versão anterior."; exit 1; }
 echo "Conferindo RLS e permissões..."
-docker run --rm -e PGPASSWORD="$SENHA" -v "$PWD/infra":/s:ro postgres:17 psql "$PGURL_SEM_SENHA" -v ON_ERROR_STOP=1 -f /s/conferir.sql
-unset SENHA
+docker run --rm -e PGPASSWORD -v "$PWD/infra":/s:ro postgres:17 psql "$PGURL_SEM_SENHA" -v ON_ERROR_STOP=1 -f /s/conferir.sql
+unset SENHA PGPASSWORD
 
 echo "Ligando a versão nova..."
 docker compose --env-file "$ENVF" -f infra/docker-compose.evolution.yml -f infra/docker-compose.app.yml -f infra/docker-compose.compartilhada.yml up -d --no-build
