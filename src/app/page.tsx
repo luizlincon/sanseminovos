@@ -1,5 +1,7 @@
 import Link from "next/link";
 import CardAnuncio, { CAMPOS_CARD, abaixoFipe, capa, selo, type Card } from "@/components/CardAnuncio";
+import BotaoComparar from "@/components/BotaoComparar";
+import BotaoTaBonito from "@/components/BotaoTaBonito";
 import PertoDeMim from "@/components/PertoDeMim";
 import ParaVoce from "@/components/ParaVoce";
 import { buscar, ORDENS, RAIOS, type Filtros } from "@/lib/busca";
@@ -157,6 +159,8 @@ export default async function Busca({ searchParams }: { searchParams: Promise<Fi
                       </a>
                     )}
                     <Link className="btn-2" href={`/anuncio/${destaque.id}`}>Ver anúncio</Link>
+                    <BotaoTaBonito id={destaque.id} total={destaque.ta_bonito ?? 0} ativo={!!destaque.ta_bonito_meu} logado={marcados.logado} nome={`${destaque.marca} ${destaque.modelo} ${destaque.ano}`} />
+                    <BotaoComparar id={destaque.id} tipo={destaque.tipo} nome={`${destaque.marca} ${destaque.modelo} ${destaque.ano}`} className="btn-2" />
                   </div>
                 </div>
               </div>

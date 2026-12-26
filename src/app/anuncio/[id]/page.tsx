@@ -167,7 +167,7 @@ export default async function Anuncio({ params }: P) {
           </details>
           <BotaoComparar id={a.id} tipo={a.tipo} nome={`${titulo} ${a.ano}`} />
           <Link href={`/financiamento?valor=${Math.round(Number(a.preco))}`} className="btn-2 w-full">Calcular parcelas</Link>
-          <div className="flex flex-wrap gap-2 *:flex-1 [&_button]:w-full [&_button]:whitespace-nowrap">
+          <div className="grid grid-cols-2 gap-2 [&>*:first-child]:col-span-2 [&_button]:w-full [&_button]:whitespace-nowrap [&_button]:px-2">
             <BotaoTaBonito id={a.id} total={a.ta_bonito ?? 0} ativo={bonitoMeu} logado={!!user} nome={titulo} grande />
             <form action={favoritar.bind(null, a.id)}><Botao className="btn-2" aria-pressed={favorito}>{favorito ? "♥ Salvo" : "♡ Favoritar"}</Botao></form>
             <span data-evento="compartilhar"><Compartilhar titulo={titulo} /></span>

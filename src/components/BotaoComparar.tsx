@@ -27,7 +27,7 @@ export default function BotaoComparar({ id, tipo, nome, className = "btn-2 w-ful
   }
   if (variante === "sobreFoto") {
     return (
-      <button type="button" onClick={ir} aria-label={`Comparar ${nome}`}
+      <button type="button" onClick={ir} aria-label={`Comparar ${nome}`} data-sobre-foto
         className="absolute top-2 right-2 min-h-11 rounded-full bg-tinta/85 px-3 text-xs font-bold text-white shadow backdrop-blur transition hover:bg-tinta">
         Comparar
       </button>

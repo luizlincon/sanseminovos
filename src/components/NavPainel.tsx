@@ -70,7 +70,7 @@ export default function NavPainel({ loja, seloLoja, contadores }: { loja: string
       </aside>
 
       {/* celular: barra inferior do painel, por cima da barra geral */}
-      <nav aria-label="Painel do vendedor" className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t border-linha bg-papel/95 pb-[env(safe-area-inset-bottom)] text-xs shadow-[0_-2px_14px_rgba(60,45,20,.14)] backdrop-blur lg:hidden">
+      <nav aria-label="Painel do vendedor" data-nav-painel className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t border-linha bg-papel/95 pb-[env(safe-area-inset-bottom)] text-xs shadow-[0_-2px_14px_rgba(60,45,20,.14)] backdrop-blur lg:hidden">
         {ITENS.slice(0, 4).map(([href, rotulo, chave]) => (
           <Link key={href} href={href} aria-current={ativo(path, href) ? "page" : undefined}
             className={`relative grid min-h-14 place-items-center font-bold ${ativo(path, href) ? "text-marca" : ""}`}>

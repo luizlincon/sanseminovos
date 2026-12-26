@@ -50,7 +50,7 @@ export default async function Hoje() {
           {vendedor.status === "pendente" ? "Verificação em análise. Você já pode cadastrar clientes e preparar anúncios." : `Verificação recusada: ${vendedor.motivo_status}`}
         </p>
       )}
-      <dl className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+      <dl className="grid grid-cols-1 gap-3 min-[360px]:grid-cols-2 xl:grid-cols-4">
         {([
           ["Leads novos hoje", String(leadsHoje ?? 0), "/painel/desempenho"],
           ["Clientes para chamar", String(totalChamar), "/painel/crm"],

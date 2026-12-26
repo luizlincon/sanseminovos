@@ -73,3 +73,9 @@
   :is(form.grid-cols-2, form .grid-cols-2):has(select) { grid-template-columns: minmax(0, 1fr); }
   :is(form.grid-cols-2, form .grid-cols-2):has(select) > * { grid-column: 1 / -1; }
 }
+
+/* no painel, em tela pequena, existe uma só barra inferior: a do painel */
+@media (max-width: 1023px) {
+  body:has([data-nav-painel]) { padding-bottom: 6rem; }
+  body:has([data-nav-painel]) nav[aria-label="Principal"] { display: none; }
+}
