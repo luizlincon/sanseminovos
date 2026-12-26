@@ -8,6 +8,7 @@ import CardAnuncio, { CAMPOS_CARD, selo, type Card } from "@/components/CardAnun
 import Compartilhar from "@/components/Compartilhar";
 import { data, fotoUrl, waLink } from "@/lib/formato";
 import { publico } from "@/lib/supabase/server";
+import { marcarTaBonito } from "@/lib/sessao";
 
 type P = { params: Promise<{ slug: string }>; searchParams: Promise<{ q?: string; tipo?: string; ordem?: string }> };
 const ler = async (slug: string) =>
@@ -31,7 +32,8 @@ export default async function Perfil({ params, searchParams }: P) {
   ]);
   const norm = (s: string) => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
   const todos = (itens ?? []) as unknown as Card[];
-  const lista = todos.filter((a) => (!f.tipo || a.tipo === f.tipo) && (!f.q || norm(`${a.marca} ${a.modelo} ${a.versao} ${a.ano}`).includes(norm(f.q))));
+  const marcados = await marcarTaBonito(todos);
+  const lista = marcados.itens.filter((a) => (!f.tipo || a.tipo === f.tipo) && (!f.q || norm(`${a.marca} ${a.modelo} ${a.versao} ${a.ano}`).includes(norm(f.q))));
   if (f.ordem === "menor") lista.sort((a, b) => Number(a.preco) - Number(b.preco));
   if (f.ordem === "maior") lista.sort((a, b) => Number(b.preco) - Number(a.preco));
   const loja = ([v.lojas].flat()[0] ?? null) as { endereco: string; horario: string; fachada_path: string | null } | null;
@@ -63,7 +65,7 @@ export default async function Perfil({ params, searchParams }: P) {
       </form>
       <h2>{lista.length} {lista.length === 1 ? "veículo" : "veículos"} no estoque</h2>
       {!lista.length && todos.length > 0 && <p className="card">Nada com esse filtro. <Link href={`/${v.slug}`} className="underline">Ver todo o estoque</Link></p>}
-      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3 2xl:grid-cols-4">{lista.map((a) => <CardAnuncio key={a.id} a={a} />)}</div>
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3 2xl:grid-cols-4">{lista.map((a) => <CardAnuncio key={a.id} a={a} logado={marcados.logado} />)}</div>
       <section className="card space-y-3">
         <h2>Avaliações</h2>
         {!notas?.length && <p className="text-suave">Ainda sem avaliações.</p>}

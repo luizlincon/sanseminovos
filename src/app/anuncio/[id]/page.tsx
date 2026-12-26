@@ -16,7 +16,8 @@ import Contato from "@/components/Contato";
 import Rastro from "@/components/Rastro";
 import Galeria from "@/components/Galeria";
 import { data, dinheiro, fotoUrl, km, waLink } from "@/lib/formato";
-import { usuario } from "@/lib/sessao";
+import { marcarTaBonito, usuario } from "@/lib/sessao";
+import BotaoTaBonito from "@/components/BotaoTaBonito";
 import { publico } from "@/lib/supabase/server";
 import Mascara from "@/components/Mascara";
 import { parecidos as ranquearParecidos } from "@/lib/similares";
@@ -44,6 +45,7 @@ export default async function Anuncio({ params }: P) {
   if (!a) notFound();
   const { sb, user } = await usuario();
   const favorito = user ? !!(await sb.from("favoritos").select("anuncio_id").eq("anuncio_id", a.id).maybeSingle()).data : false;
+  const bonitoMeu = user ? !!(await sb.from("ta_bonito").select("anuncio_id").eq("anuncio_id", a.id).maybeSingle()).data : false;
   const telefone = user ? ((await sb.from("usuarios").select("telefone").eq("id", user.id).single()).data?.telefone ?? "").replace(/^55/, "") : "";
   const titulo = `${a.marca} ${a.modelo} ${a.versao}`.trim();
   const fotos = [...a.fotos_anuncio].sort((x, y) => Number(y.capa) - Number(x.capa) || x.ordem - y.ordem).map((f) => fotoUrl(f.path));
@@ -58,7 +60,10 @@ export default async function Anuncio({ params }: P) {
       .order("publicado_em", { ascending: false }).limit(50),
   ]);
   const outrosIds = new Set((outros ?? []).map((x) => x.id));
-  const parecidos = ranquearParecidos([a], ((similares ?? []) as unknown as Card[]).filter((x) => !outrosIds.has(x.id)), 4).map((x) => x.item);
+  const parecidosBrutos = ranquearParecidos([a], ((similares ?? []) as unknown as Card[]).filter((x) => !outrosIds.has(x.id)), 4).map((x) => x.item);
+  const marcadosOutros = await marcarTaBonito((outros ?? []) as unknown as Card[]);
+  const marcadosParecidos = await marcarTaBonito(parecidosBrutos);
+  const parecidos = marcadosParecidos.itens;
   const { data: historico } = await pub.from("historico_precos")
     .select("preco_anterior, preco_novo, criado_em").eq("anuncio_id", a.id)
     .order("criado_em", { ascending: false }).limit(12);
@@ -163,6 +168,7 @@ export default async function Anuncio({ params }: P) {
           <BotaoComparar id={a.id} tipo={a.tipo} nome={`${titulo} ${a.ano}`} />
           <Link href={`/financiamento?valor=${Math.round(Number(a.preco))}`} className="btn-2 w-full">Calcular parcelas</Link>
           <div className="flex flex-wrap gap-2 *:flex-1 [&_button]:w-full [&_button]:whitespace-nowrap">
+            <BotaoTaBonito id={a.id} total={a.ta_bonito ?? 0} ativo={bonitoMeu} logado={!!user} nome={titulo} grande />
             <form action={favoritar.bind(null, a.id)}><Botao className="btn-2" aria-pressed={favorito}>{favorito ? "♥ Salvo" : "♡ Favoritar"}</Botao></form>
             <span data-evento="compartilhar"><Compartilhar titulo={titulo} /></span>
           </div>
@@ -189,13 +195,13 @@ export default async function Anuncio({ params }: P) {
           {!!outros?.length && (
             <section>
               <h2 className="mb-3">Outros veículos de {v.nome_publico}</h2>
-              <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">{(outros as unknown as Card[]).map((x) => <CardAnuncio key={x.id} a={x} />)}</div>
+              <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">{marcadosOutros.itens.map((x) => <CardAnuncio key={x.id} a={x} logado={marcadosOutros.logado} />)}</div>
             </section>
           )}
           {!!parecidos.length && (
             <section>
               <h2 className="mb-3">Parecidos no preço</h2>
-              <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">{parecidos.map((x) => <CardAnuncio key={x.id} a={x} />)}</div>
+              <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">{parecidos.map((x) => <CardAnuncio key={x.id} a={x} logado={marcadosParecidos.logado} />)}</div>
             </section>
           )}
         </div>

@@ -9,7 +9,7 @@ import { qualidade } from "@/lib/qualidade";
 export default async function Meus() {
   const { sb, vendedor } = await exigirVendedor();
   const [{ data: itens }, { data: leads }, { data: favs }] = await Promise.all([
-    sb.from("anuncios").select("id, tipo, marca, modelo, versao, ano, km, preco, cidade, cambio, combustivel, descricao, ficha, fipe_valor, status, em_revisao, visualizacoes, fotos_anuncio(path, capa, ordem)").eq("vendedor_id", vendedor.id).order("criado_em", { ascending: false }),
+    sb.from("anuncios").select("id, tipo, marca, modelo, versao, ano, km, preco, cidade, cambio, combustivel, descricao, ficha, fipe_valor, status, em_revisao, visualizacoes, ta_bonito, fotos_anuncio(path, capa, ordem)").eq("vendedor_id", vendedor.id).order("criado_em", { ascending: false }),
     sb.from("leads").select("anuncio_id, tipo").eq("vendedor_id", vendedor.id).limit(5000),
     sb.rpc("contagem_favoritos"),
   ]);
@@ -34,7 +34,7 @@ export default async function Meus() {
                   <p className="truncate font-bold">{a.marca} {a.modelo} {a.versao} {a.ano}</p>
                   <p className="preco text-xl">{dinheiro(a.preco)} <span className="selo align-middle">{a.em_revisao ? "em revisão" : a.status}</span></p>
                   <p className="text-sm"><span className="selo">qualidade {q.nota}/100 · {q.faixa}</span>{q.acoes[0] && <span className="text-suave"> {q.acoes[0]}</span>}</p>
-                  <p className="text-sm text-suave">{a.visualizacoes} visitas · {Number((favs as { anuncio_id: string; total: number }[] | null)?.find((x) => x.anuncio_id === a.id)?.total ?? 0)} favoritos · {meus.filter((l) => l.tipo === "whatsapp").length} cliques no WhatsApp · {meus.length} leads</p>
+                  <p className="text-sm text-suave">{a.visualizacoes} visitas · 👌🏼 {a.ta_bonito ?? 0} tá bonito · {Number((favs as { anuncio_id: string; total: number }[] | null)?.find((x) => x.anuncio_id === a.id)?.total ?? 0)} favoritos · {meus.filter((l) => l.tipo === "whatsapp").length} cliques no WhatsApp · {meus.length} leads</p>
                 </Link>
               </div>
             </div>

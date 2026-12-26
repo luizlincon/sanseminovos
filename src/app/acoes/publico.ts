@@ -55,3 +55,16 @@ export async function avaliar(vendedor: string, slug: string, form: FormData) {
   await conferir(await sb.rpc("avaliar", { p_vendedor: z.uuid().parse(vendedor), p_nota: Number(form.get("nota")), p_comentario: String(form.get("comentario") ?? "").slice(0, 500) }), `/${slug}`);
   await voltar(`/${slug}`, "Avaliação enviada.");
 }
+
+/** "Tá bonito" 👌🏼: alterna o like e devolve o estado real do banco. */
+export async function alternarTaBonito(anuncio: string) {
+  const id = z.uuid().safeParse(anuncio);
+  if (!id.success) return { erro: "Anúncio inválido" };
+  const { sb, user } = await usuario();
+  if (!user) return { precisaLogin: true as const };
+  const { data, error } = await sb.rpc("alternar_ta_bonito", { p_anuncio: id.data });
+  if (error) return { erro: error.message };
+  const r = (data as { ativo: boolean; total: number }[] | null)?.[0];
+  revalidatePath(`/anuncio/${id.data}`);
+  return { ativo: !!r?.ativo, total: Number(r?.total ?? 0) };
+}

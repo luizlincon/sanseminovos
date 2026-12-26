@@ -52,6 +52,22 @@
 }
 @keyframes entra { from { opacity: 0; transform: translateY(8px); } }
 .entra { animation: entra .35s ease both; }
+/* Reação do "tá bonito" 👌🏼: emoji sobe e some, frase aparece e sai. */
+@keyframes ta-bonito-voa {
+  0% { opacity: 0; transform: translate(0, 6px) scale(.6) rotate(-8deg); }
+  25% { opacity: 1; }
+  100% { opacity: 0; transform: translate(var(--x, 0), -64px) scale(1.25) rotate(10deg); }
+}
+.ta-bonito-voa { animation: ta-bonito-voa .95s ease-out both; }
+@keyframes ta-bonito-frase {
+  0% { opacity: 0; transform: translateY(8px) scale(.85); }
+  20% { opacity: 1; transform: translateY(0) scale(1); }
+  80% { opacity: 1; }
+  100% { opacity: 0; transform: translateY(-8px); }
+}
+.ta-bonito-frase { animation: ta-bonito-frase 1.05s ease-out both; }
+@keyframes ta-bonito-pop { 0% { transform: scale(1); } 40% { transform: scale(1.45) rotate(-10deg); } 100% { transform: scale(1); } }
+.ta-bonito-pop { animation: ta-bonito-pop .35s ease; }
 @media (prefers-reduced-motion: reduce) { *, .entra { animation: none !important; transition: none !important; } html { scroll-behavior: auto; } }
 @media (max-width: 359px) {
   :is(form.grid-cols-2, form .grid-cols-2):has(select) { grid-template-columns: minmax(0, 1fr); }

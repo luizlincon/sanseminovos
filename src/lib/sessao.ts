@@ -42,3 +42,12 @@ export const msgErro = (e: { code?: string; message?: string } | null) =>
 export async function conferir(r: { error: { code?: string; message?: string } | null }, para: string) {
   if (r.error) await voltar(para, msgErro(r.error), "erro");
 }
+
+/** Marca nos cards quais anúncios a pessoa já achou "tá bonito" 👌🏼. */
+export async function marcarTaBonito<T extends { id: string }>(itens: T[]) {
+  const { sb, user } = await usuario();
+  if (!user || !itens.length) return { logado: !!user, itens: itens.map((a) => ({ ...a, ta_bonito_meu: false })) };
+  const { data } = await sb.from("ta_bonito").select("anuncio_id").in("anuncio_id", itens.map((a) => a.id));
+  const meus = new Set((data ?? []).map((x) => x.anuncio_id as string));
+  return { logado: true, itens: itens.map((a) => ({ ...a, ta_bonito_meu: meus.has(a.id) })) };
+}

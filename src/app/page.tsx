@@ -10,6 +10,7 @@ import { CIDADE_PADRAO, MARCA } from "@/lib/marca";
 import type { Metadata } from "next";
 import Mascara from "@/components/Mascara";
 import { salvarBusca } from "@/app/acoes/alertas";
+import { marcarTaBonito } from "@/lib/sessao";
 import Botao from "@/components/Botao";
 
 export async function generateMetadata({ searchParams }: { searchParams: Promise<Filtros> }): Promise<Metadata> {
@@ -59,7 +60,8 @@ export default async function Busca({ searchParams }: { searchParams: Promise<Fi
       <div className="flex flex-wrap gap-2 self-end"><button className="btn-1">Aplicar</button><Link href="/" className="btn-2">Limpar</Link></div>
     </form>
   );
-  const lista = itens as unknown as (Card & { distancia?: number })[];
+  const marcados = await marcarTaBonito(itens as unknown as (Card & { distancia?: number })[]);
+  const lista = marcados.itens;
   // oferta da capa: o primeiro anúncio real da vitrine limpa, sem inventar destaque
   const destaque = limpo && pagina === 1 && lista.length > 2 ? lista[0] : null;
   const grade = destaque ? lista.slice(1) : lista;
@@ -163,7 +165,7 @@ export default async function Busca({ searchParams }: { searchParams: Promise<Fi
 
           {grade.length ? (
             <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3 2xl:grid-cols-4">
-              {grade.map((a) => <CardAnuncio key={a.id} a={a} distancia={a.distancia} />)}
+              {grade.map((a) => <CardAnuncio key={a.id} a={a} distancia={a.distancia} logado={marcados.logado} />)}
             </div>
           ) : !destaque && (
             <div className="card py-12 text-center">
