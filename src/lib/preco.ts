@@ -18,5 +18,6 @@ export function fipeConfere(marca: string, modelo: string, modeloFipe: string): 
   const marcaNorm = norm(marca).trim();
   const marcasAceitas = ALIASES_MARCA[marcaNorm] ?? [marcaNorm.split(/\s+/)[0]];
   const modeloBase = norm(modelo).split(/[^a-z0-9]+/).filter(Boolean)[0] ?? "";
-  return !!modeloBase && alvo.includes(modeloBase) && marcasAceitas.some((m) => m && alvo.includes(m));
+  const tokens = alvo.split(/[^a-z0-9]+/).filter(Boolean);
+  return !!modeloBase && tokens.includes(modeloBase) && marcasAceitas.some((m) => m && tokens.includes(m));
 }

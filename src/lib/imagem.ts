@@ -15,7 +15,7 @@ export async function salvarImagem(arquivo: File, pasta: string, uso: Uso = "vei
   const bruto = Buffer.from(await arquivo.arrayBuffer());
   const meta = await sharp(bruto, { limitInputPixels: 40_000_000 }).metadata().catch(() => null);
   if (!meta || !["jpeg", "png", "webp", "heif"].includes(meta.format ?? "")) throw new Error("Envie uma foto em JPG, PNG ou WebP");
-  const base = await sharp(bruto).rotate().toBuffer({ resolveWithObject: true });
+  const base = await sharp(bruto, { limitInputPixels: 40_000_000 }).rotate().toBuffer({ resolveWithObject: true });
   const [w, h] = [base.info.width, base.info.height];
   const [mw, mh] = MINIMO[uso];
   // foto em pé também vale: compara lado maior e menor
@@ -24,12 +24,12 @@ export async function salvarImagem(arquivo: File, pasta: string, uso: Uso = "vei
   }
   let saida: Buffer;
   if (uso === "veiculo") {
-    const frente = await sharp(base.data).resize(1600, 1200, { fit: "inside" }).toBuffer();
-    saida = await sharp(base.data).resize(1600, 1200, { fit: "cover" }).blur(30).modulate({ brightness: 0.8 })
+    const frente = await sharp(base.data, { limitInputPixels: 40_000_000 }).resize(1600, 1200, { fit: "inside" }).toBuffer();
+    saida = await sharp(base.data, { limitInputPixels: 40_000_000 }).resize(1600, 1200, { fit: "cover" }).blur(30).modulate({ brightness: 0.8 })
       .composite([{ input: frente }]).webp({ quality: 80 }).toBuffer();
   } else {
     const [lw, lh] = uso === "logo" ? [512, 512] : [1600, 534];
-    saida = await sharp(base.data).resize(lw, lh, { fit: "cover" }).webp({ quality: 82 }).toBuffer();
+    saida = await sharp(base.data, { limitInputPixels: 40_000_000 }).resize(lw, lh, { fit: "cover" }).webp({ quality: 82 }).toBuffer();
   }
   const path = `${pasta}/${crypto.randomUUID()}.webp`;
   const bucket = servico().storage.from("fotos");
@@ -37,7 +37,7 @@ export async function salvarImagem(arquivo: File, pasta: string, uso: Uso = "vei
   const { error } = await bucket.upload(path, saida, opcoes);
   if (error) throw new Error("Falha ao salvar a foto");
   if (uso === "veiculo") {
-    const mini = await sharp(saida).resize(640, 480).webp({ quality: 72 }).toBuffer();
+    const mini = await sharp(saida, { limitInputPixels: 40_000_000 }).resize(640, 480).webp({ quality: 72 }).toBuffer();
     if ((await bucket.upload(path.replace(/\.webp$/, "_m.webp"), mini, opcoes)).error) throw new Error("Falha ao salvar a foto");
   }
   return path;

@@ -4,9 +4,12 @@ import { servico } from "@/lib/supabase/server";
 import { extrair, processarFila } from "@/lib/webhook";
 
 export async function POST(req: NextRequest) {
-  if (Number(req.headers.get("content-length") ?? 0) > 1_000_000) return new NextResponse(null, { status: 413 });
+  if (Number(req.headers.get("content-length") ?? 0) > 262_144) return new NextResponse(null, { status: 413 });
   const bruto = await req.text();
-  if (bruto.length > 1_000_000) return new NextResponse(null, { status: 413 });
+  if (bruto.length > 262_144) return new NextResponse(null, { status: 413 });
+  // valida o token antes de parsear o corpo inteiro
+  const instanciaBruta = bruto.match(/"instance"\s*:\s*"([^"]{1,120})"/)?.[1] ?? "";
+  if (!instanciaBruta || !tokenValido(instanciaBruta, req.headers.get("x-webhook-token"))) return new NextResponse(null, { status: 401 });
   let corpo: { event?: string; instance?: string; data?: unknown };
   try {
     corpo = JSON.parse(bruto);

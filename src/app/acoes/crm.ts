@@ -2,7 +2,6 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
-import { TEXTO_CONSENTIMENTO_BALCAO } from "@/lib/crm";
 import { digitos } from "@/lib/documentos";
 import { numeroBR } from "@/lib/numero";
 import { deLocal } from "@/lib/formato";
@@ -18,7 +17,6 @@ const esquema = z.object({
   troca_ano: z.string().default("").transform((s) => (/^\d{4}$/.test(s) ? Number(s) : null)), troca_valor: valor, cidade: txt(60),
   origem: z.enum(["balcao", "marketplace", "indicacao", "instagram", "whatsapp", "outro"]).default("balcao"),
 });
-const consentimento = () => ({ consentimento_em: new Date().toISOString(), consentimento_origem: "balcao", consentimento_texto: TEXTO_CONSENTIMENTO_BALCAO });
 
 export async function salvarCliente(id: string | null, form: FormData) {
   const { sb, vendedor } = await exigirVendedor();
@@ -30,21 +28,22 @@ export async function salvarCliente(id: string | null, form: FormData) {
     await conferir(await sb.from("clientes_crm").update(dados).eq("id", id), volta);
     await voltar(volta, "Cliente atualizado.");
   }
-  const r = await sb.from("clientes_crm").insert({ ...dados, vendedor_id: vendedor.id, ...(form.get("consentiu") ? consentimento() : {}) }).select("id").single();
+  const r = await sb.from("clientes_crm").insert({ ...dados, vendedor_id: vendedor.id }).select("id").single();
   await conferir(r, volta);
+  if (form.get("consentiu")) await sb.rpc("registrar_consentimento", { p_cliente: r.data!.id });
   redirect(`/painel/crm/${r.data!.id}`);
 }
 
 export async function registrarConsentimento(id: string) {
   const { sb } = await exigirVendedor();
   const volta = `/painel/crm/${uuid(id)}`;
-  await conferir(await sb.from("clientes_crm").update(consentimento()).eq("id", id), volta);
+  await conferir(await sb.rpc("registrar_consentimento", { p_cliente: uuid(id) }), volta);
   await voltar(volta, "Consentimento registrado.");
 }
 export async function marcarOptOut(id: string) {
   const { sb } = await exigirVendedor();
   const volta = `/painel/crm/${uuid(id)}`;
-  await conferir(await sb.from("clientes_crm").update({ opt_out_em: new Date().toISOString() }).eq("id", id), volta);
+  await conferir(await sb.rpc("registrar_consentimento", { p_cliente: uuid(id), p_opt_out: true }), volta);
   await voltar(volta, "Cliente não receberá mais mensagens.");
 }
 

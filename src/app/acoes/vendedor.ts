@@ -85,7 +85,11 @@ export async function salvarDescricao(id: string, form: FormData) {
 
 /** Uma foto por chamada: a tela envia em sequência, já comprimidas. */
 export async function enviarFoto(anuncio: string, form: FormData): Promise<{ erro?: string }> {
-  const { sb, vendedor } = await exigirVendedor();
+  const { sb, vendedor, user } = await exigirVendedor();
+  if (vendedor.status !== "aprovado") return { erro: "Sua verificação precisa ser aprovada antes de enviar fotos" };
+  if ((await servico().rpc("limitar_acao", { p_chave: `foto:${user.id}`, p_max: 60, p_segundos: 3600 })).error) {
+    return { erro: "Muitas fotos em pouco tempo. Aguarde um pouco." };
+  }
   // a leitura pública também devolve anúncio alheio: confere o dono antes de usar a chave de serviço
   const { data: a } = await sb.from("anuncios").select("id").eq("id", z.uuid().parse(anuncio)).eq("vendedor_id", vendedor.id).maybeSingle();
   const arquivo = form.get("foto");

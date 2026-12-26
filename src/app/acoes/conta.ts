@@ -72,7 +72,7 @@ export async function cadastrar(form: FormData) {
 }
 export async function recuperar(form: FormData) {
   const email = z.email().safeParse(form.get("email"));
-  if (email.success) {
+  if (email.success && (await liberado("recuperar", 3, 3600, email.data))) {
     const { sb } = await usuario();
     await sb.auth.resetPasswordForEmail(email.data, { redirectTo: `${SITE}/auth/callback?para=/redefinir-senha` });
   }
