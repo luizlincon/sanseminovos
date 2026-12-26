@@ -19,7 +19,7 @@ export default function NavPrincipal() {
     <nav aria-label="Principal" className="barra-inferior grid-cols-5 md:hidden">
       {ITENS.map(([h, t, i]) => (
         <Link key={h} href={h} aria-current={aqui(h) ? "page" : undefined} className={`barra-item ${aqui(h) ? "barra-item-on" : ""}`}>
-          <Icone nome={i} />{t}
+          {i === "anunciar" ? <span className="barra-anunciar"><Icone nome={i} /></span> : <Icone nome={i} />}{t}
         </Link>
       ))}
     </nav>

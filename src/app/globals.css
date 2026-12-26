@@ -93,3 +93,27 @@
   .topo-busca .chip-on { border-color: var(--color-papel); background: var(--color-papel); color: var(--color-tinta); }
   .topo-busca input { color: var(--color-tinta); }
 }
+
+/* ===== assinatura de botões da San ===== */
+/* 1. brilho que atravessa os botões principais */
+@layer components {
+  .btn-1, .btn-zap { position: relative; overflow: hidden; }
+  .btn-1::after, .btn-zap::after {
+    content: ""; position: absolute; inset: 0; pointer-events: none; translate: -120% 0;
+    background: linear-gradient(105deg, transparent 35%, rgb(255 255 255 / .38) 50%, transparent 65%);
+  }
+  .btn-1:is(:hover, :active)::after, .btn-zap:is(:hover, :active)::after { animation: brilho .7s ease; }
+}
+@keyframes brilho { from { translate: -120% 0; } to { translate: 120% 0; } }
+/* 2. "Anunciar" elevado no centro da barra, com pulso discreto */
+.barra-anunciar {
+  display: grid; place-items: center; width: 2.75rem; height: 2.75rem; margin-top: -1rem; border-radius: 9999px;
+  background: var(--color-marca); color: #fff; border: 3px solid var(--color-papel); animation: pulso 2.8s ease-out infinite;
+}
+@keyframes pulso { 0% { box-shadow: 0 0 0 0 rgb(200 16 46 / .45); } 60%, 100% { box-shadow: 0 0 0 9px rgb(200 16 46 / 0); } }
+/* 3. resposta ao toque: afunda, e o ícone da aba atual dá um salto */
+.barra-item { transition: scale .15s ease; }
+.barra-item:active { scale: .92; }
+.barra-item-on svg { animation: salto .45s ease; }
+@keyframes salto { 40% { translate: 0 -4px; } 70% { translate: 0 1px; } }
+.chip:active { scale: .95; }

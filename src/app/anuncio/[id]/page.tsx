@@ -207,7 +207,7 @@ export default async function Anuncio({ params }: P) {
         </div>
       )}
       {/* barra de contato do celular: só canais que existem */}
-      <nav aria-label="Contato rápido" className="fixed inset-x-3 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-30 flex gap-2 rounded-full border border-linha bg-papel/95 p-1.5 shadow-[0_8px_24px_rgba(60,45,20,.22)] backdrop-blur lg:hidden">
+      <nav aria-label="Contato rápido" className="fixed inset-x-3 bottom-[calc(5rem+env(safe-area-inset-bottom))] z-30 flex gap-2 rounded-full border border-linha bg-papel/95 p-1.5 shadow-[0_8px_24px_rgba(60,45,20,.22)] backdrop-blur lg:hidden">
         <a className="btn-zap flex-1 px-3" target="_blank" rel="noopener noreferrer"
           href={waLink(v.whatsapp, `Olá! Vi o ${titulo} ${a.ano} no site (cód. ${a.codigo}). Ainda está disponível?`)}>WhatsApp</a>
         <a className="btn-2 flex-1 px-3" href="#chat">Chat</a>

@@ -38,7 +38,7 @@ export default function InstalarApp() {
     setEvento(null); setIos(false);
   };
   return (
-    <div className="fixed inset-x-3 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-40 rounded-[22px] bg-tinta p-4 text-white shadow-2xl md:right-6 md:bottom-6 md:left-auto md:w-96">
+    <div className="fixed inset-x-3 bottom-[calc(5rem+env(safe-area-inset-bottom))] z-40 rounded-[22px] bg-tinta p-4 text-white shadow-2xl md:right-6 md:bottom-6 md:left-auto md:w-96">
       <p className="font-extrabold">Instalar o app do San Seminovos</p>
       <p className="mt-1 text-sm text-white/85">
         Fica na tela do celular e avisa quando a sua busca achar carro ou um favorito baixar de preço.
