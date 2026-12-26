@@ -5,6 +5,8 @@ import CampoDescricao from "./CampoDescricao";
 import CamposDetalhes from "./CamposDetalhes";
 import Mascara from "./Mascara";
 import { catalogo } from "@/lib/catalogo";
+import { dinheiro, km as fmtKm } from "@/lib/formato";
+import { numeroBR } from "@/lib/numero";
 import { NOMES_CIDADES } from "@/lib/cidades";
 
 export type Anuncio = Partial<Record<"tipo" | "marca" | "modelo" | "versao" | "cidade" | "cambio" | "combustivel" | "descricao", string>> & { ano?: number; km?: number; preco?: number };
@@ -14,6 +16,15 @@ export default function FormAnuncio({ acao, a = {}, guiado }: { acao: (f: FormDa
   const [local, setLocal] = useState<{ lat: string; lng: string } | null>(null);
   const [aviso, setAviso] = useState("");
   const [escolha, setEscolha] = useState({ tipo: a.tipo ?? "carro", marca: a.marca ?? "", modelo: a.modelo ?? "" });
+  // preview ao vivo: espelha o que está digitado, sem salvar nada
+  const [previa, setPrevia] = useState<Record<string, string>>({});
+  const espelhar = (e: React.FormEvent<HTMLFormElement>) => {
+    const dados = new FormData(e.currentTarget);
+    setPrevia(Object.fromEntries([...dados.entries()].filter(([, v]) => typeof v === "string")) as Record<string, string>);
+  };
+  const pv = (k: keyof Anuncio) => previa[k] ?? (a[k] != null ? String(a[k]) : "");
+  const precoPv = numeroBR(pv("preco"));
+  const kmPv = numeroBR(pv("km"));
   const marcas = catalogo(escolha.tipo);
   const modelos = marcas[escolha.marca] ?? {};
   const versoes = modelos[escolha.modelo] ?? [];
@@ -36,8 +47,23 @@ export default function FormAnuncio({ acao, a = {}, guiado }: { acao: (f: FormDa
   const sel = (nome: keyof Anuncio, rotulo: string, ops: string[][]) => (
     <label className="rotulo">{rotulo}<select name={nome} defaultValue={a[nome]} className="campo">{ops.map(([v, t]) => <option key={v} value={v}>{t}</option>)}</select></label>
   );
+  const cartaoPrevia = (
+    <aside aria-label="Prévia do anúncio" className="overflow-hidden rounded-[22px] border border-linha bg-papel shadow-[0_2px_14px_rgba(60,45,20,.07)]">
+      <div className="grid aspect-[4/3] place-items-center bg-linha px-4 text-center text-sm text-suave">
+        {guiado ? "A foto real do veículo entra no próximo passo" : "Foto de capa do anúncio"}
+      </div>
+      <div className="space-y-1 p-4">
+        <p className="text-xs font-bold tracking-[0.14em] text-suave uppercase">Prévia ao vivo · assim aparece na vitrine</p>
+        <p className="preco text-[22px]">{precoPv ? dinheiro(precoPv) : "R$ —"}</p>
+        <p className="leading-snug font-bold">{pv("marca") || "Marca"} {pv("modelo") || "Modelo"} <span className="font-medium text-suave">{pv("versao")}</span></p>
+        <p className="text-sm text-suave">{pv("ano") || "Ano"} · {kmPv ? fmtKm(kmPv) : "km"} · {pv("cidade") || "Cidade"}</p>
+        {pv("descricao") && <p className="line-clamp-2 text-sm">{pv("descricao")}</p>}
+      </div>
+    </aside>
+  );
   return (
-    <form action={acao} className="card space-y-4" onKeyDown={(e) => { if (guiado && passo < 2 && e.key === "Enter") e.preventDefault(); }}>
+    <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_300px]">
+    <form action={acao} onInput={espelhar} className="card space-y-4" onKeyDown={(e) => { if (guiado && passo < 2 && e.key === "Enter") e.preventDefault(); }}>
       {guiado && <p className="text-sm text-suave">Passo {passo + 1} de 3 · depois vêm as fotos</p>}
       <div data-passo="0" className={ver(0)}>
         <label className="rotulo">Tipo<select name="tipo" defaultValue={escolha.tipo} className="campo" {...lembrar("tipo")}><option value="carro">Carro</option><option value="moto">Moto</option></select></label>
@@ -76,5 +102,7 @@ export default function FormAnuncio({ acao, a = {}, guiado }: { acao: (f: FormDa
           : <Botao key="salvar" className="btn-1 flex-1">{guiado ? "Salvar e enviar fotos" : "Salvar"}</Botao>}
       </div>
     </form>
+    <div className="lg:sticky lg:top-20">{cartaoPrevia}</div>
+    </div>
   );
 }

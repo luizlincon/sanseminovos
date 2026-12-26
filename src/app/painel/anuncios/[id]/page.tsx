@@ -18,7 +18,7 @@ export default async function Editar({ params }: { params: Promise<{ id: string 
   const fotos = [...a.fotos_anuncio].sort((x, y) => x.ordem - y.ordem);
   const status = (s: "ativo" | "pausado" | "vendido", t: string, cls = "btn-2") => <form action={mudarStatus.bind(null, a.id, s, undefined)}><Botao className={cls}>{t}</Botao></form>;
   return (
-    <div className="mx-auto max-w-lg space-y-4">
+    <div className="mx-auto max-w-3xl space-y-4">
       <h1 className="text-2xl">{a.marca} {a.modelo} {a.ano}</h1>
       <p><span className="selo">{a.status}</span> {a.em_revisao && <span className="selo">aguardando revisão de preço</span>}</p>
       {a.status !== "removido" && (

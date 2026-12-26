@@ -4,5 +4,5 @@ import { exigirVendedor } from "@/lib/sessao";
 
 export default async function Novo() {
   const { vendedor } = await exigirVendedor();
-  return <div className="mx-auto max-w-lg space-y-3"><h1>Novo anúncio</h1><FormAnuncio guiado a={{ cidade: vendedor.cidade }} acao={salvarAnuncio.bind(null, null)} /></div>;
+  return <div className="mx-auto max-w-4xl space-y-3"><h1>Novo anúncio</h1><FormAnuncio guiado a={{ cidade: vendedor.cidade }} acao={salvarAnuncio.bind(null, null)} /></div>;
 }

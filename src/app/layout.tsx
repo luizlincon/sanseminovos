@@ -30,6 +30,7 @@ export default async function Layout({ children }: { children: React.ReactNode }
               <Link href="/financiamento" className="grid min-h-11 place-items-center px-2">Financiamento</Link>
               <Link href="/mensagens" className="grid min-h-11 place-items-center px-2">Chat</Link>
               <Link href="/favoritos" className="grid min-h-11 place-items-center px-2">Favoritos</Link>
+              <Link href="/alertas" className="grid min-h-11 place-items-center px-2">Alertas</Link>
               <Link href="/painel" className="btn-1">Meu painel</Link>
             </div>
           </nav>

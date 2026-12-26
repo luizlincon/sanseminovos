@@ -13,13 +13,8 @@ export const CAMPOS_CARD = "id, tipo, marca, modelo, versao, ano, km, preco, cid
 export const capa = (f: Card["fotos_anuncio"]) => [...f].sort((a, b) => Number(b.capa) - Number(a.capa) || a.ordem - b.ordem)[0];
 export const selo = (v: { tipo: string; status: string }) =>
   v.status !== "aprovado" ? "Não verificado" : v.tipo === "loja" ? "Loja verificada" : "Autônomo verificado";
-/** Percentual abaixo da FIPE, só quando há valor de FIPE consultado e a conta sustenta. */
-export const abaixoFipe = (a: { preco: number; fipe_valor?: number | null }) => {
-  const fipe = Number(a.fipe_valor ?? 0);
-  if (!fipe || Number(a.preco) >= fipe) return null;
-  const pct = Math.round((1 - Number(a.preco) / fipe) * 100);
-  return pct >= 1 ? pct : null;
-};
+export { abaixoFipe } from "@/lib/preco";
+import { abaixoFipe } from "@/lib/preco";
 
 export default function CardAnuncio({ a, distancia }: { a: Card; distancia?: number }) {
   const f = capa(a.fotos_anuncio);

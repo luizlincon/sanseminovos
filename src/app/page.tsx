@@ -9,6 +9,8 @@ import { dinheiro, fotoUrl, km, waLink } from "@/lib/formato";
 import { CIDADE_PADRAO, MARCA } from "@/lib/marca";
 import type { Metadata } from "next";
 import Mascara from "@/components/Mascara";
+import { salvarBusca } from "@/app/acoes/alertas";
+import Botao from "@/components/Botao";
 
 export async function generateMetadata({ searchParams }: { searchParams: Promise<Filtros> }): Promise<Metadata> {
   const f = await searchParams;
@@ -111,10 +113,18 @@ export default async function Busca({ searchParams }: { searchParams: Promise<Fi
               {RAIOS.map((r) => chip(`${r} km`, r === raio, url({ raio: String(r) })))}
             </div>
           )}
-          <p className="mb-3 text-sm text-suave" aria-live="polite">
-            {total} {total === 1 ? "oferta" : "ofertas"}
-            {!limpo && <> · <Link href="/" className="font-semibold underline">limpar filtros</Link></>}
-          </p>
+          <div className="mb-3 flex flex-wrap items-center gap-2">
+            <p className="text-sm text-suave" aria-live="polite">
+              {total} {total === 1 ? "oferta" : "ofertas"}
+              {!limpo && <> · <Link href="/" className="font-semibold underline">limpar filtros</Link></>}
+            </p>
+            {!limpo && (
+              <form action={salvarBusca} className="ml-auto">
+                <input type="hidden" name="filtros" value={JSON.stringify(Object.fromEntries(Object.entries(f).filter(([k, v]) => v && k !== "pagina" && k !== "perto" && k !== "raio" && k !== "ordem")))} />
+                <Botao className="chip">Salvar esta busca com alerta</Botao>
+              </form>
+            )}
+          </div>
 
           {destaque && (
             <article className="card entra mb-5 overflow-hidden p-0">

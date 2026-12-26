@@ -38,7 +38,9 @@ export default async function Conversa({ params }: { params: Promise<{ id: strin
           );
         })}
       </ol>
-      <CaixaChat conversa={id} total={msgs?.length ?? 0} />
+      <CaixaChat conversa={id} total={msgs?.length ?? 0} rapidas={sou
+        ? ["Ainda está disponível?", "Aceita troca?", "Qual o menor preço à vista?", "Posso ver o carro hoje?"]
+        : ["Está disponível, pode vir ver.", "Aceito troca, me manda foto e ano do seu.", "Consigo financiar com entrada. Quer que eu simule?", "Que horário fica bom para você passar na loja?"]} />
     </div>
   );
 }

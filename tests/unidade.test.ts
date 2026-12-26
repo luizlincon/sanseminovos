@@ -132,3 +132,14 @@ describe("dicas do anúncio", () => {
   it("vendido não recebe dica", () => expect(dicas({ ...bom, status: "vendido", total_fotos: 0 })).toEqual([]));
   it("tempo legível", () => expect([duracao(45), duracao(125)]).toEqual(["45 s", "2 min 5 s"]));
 });
+
+import { abaixoFipe } from "../src/lib/preco";
+describe("adesivo abaixo da FIPE", () => {
+  it("só aparece com FIPE consultada e desconto real de pelo menos 1%", () => {
+    expect(abaixoFipe({ preco: 52990, fipe_valor: 58000 })).toBe(9);
+    expect(abaixoFipe({ preco: 58000, fipe_valor: 58000 })).toBeNull();
+    expect(abaixoFipe({ preco: 60000, fipe_valor: 58000 })).toBeNull();
+    expect(abaixoFipe({ preco: 52990, fipe_valor: null })).toBeNull();
+    expect(abaixoFipe({ preco: 57900, fipe_valor: 58000 })).toBeNull();
+  });
+});

@@ -15,7 +15,7 @@ import Compartilhar from "@/components/Compartilhar";
 import Contato from "@/components/Contato";
 import Rastro from "@/components/Rastro";
 import Galeria from "@/components/Galeria";
-import { dinheiro, fotoUrl, km, waLink } from "@/lib/formato";
+import { data, dinheiro, fotoUrl, km, waLink } from "@/lib/formato";
 import { usuario } from "@/lib/sessao";
 import { publico } from "@/lib/supabase/server";
 import Mascara from "@/components/Mascara";
@@ -58,6 +58,10 @@ export default async function Anuncio({ params }: P) {
   ]);
   const outrosIds = new Set((outros ?? []).map((x) => x.id));
   const parecidos = ((similares ?? []) as unknown as Card[]).filter((x) => !outrosIds.has(x.id)).slice(0, 4);
+  const { data: historico } = await pub.from("historico_precos")
+    .select("preco_anterior, preco_novo, criado_em").eq("anuncio_id", a.id)
+    .order("criado_em", { ascending: false }).limit(12);
+  const mudancas = (historico ?? []).filter((h) => h.preco_anterior != null);
   const fipe = Number(a.fipe_valor ?? 0);
   const diffFipe = fipe ? Math.round((Number(a.preco) / fipe - 1) * 100) : null;
   const posFipe = diffFipe == null ? 50 : Math.min(96, Math.max(4, 50 + diffFipe * 2));
@@ -76,6 +80,23 @@ export default async function Anuncio({ params }: P) {
           <section key={titulo} className="card"><h2>{titulo}</h2><ul className="mt-2 grid gap-2 sm:grid-cols-2">{lista.map((i) => <li key={i}>✓ {i}</li>)}</ul></section>
         ))}
         {a.descricao && <section className="card"><h2>Descrição do veículo</h2><p className="mt-2 whitespace-pre-line">{a.descricao}</p></section>}
+        {!!mudancas.length && (
+          <section className="card">
+            <h2>Histórico de preço</h2>
+            <ul className="mt-2 space-y-1.5">
+              {mudancas.map((h, i) => {
+                const baixou = Number(h.preco_novo) < Number(h.preco_anterior);
+                return (
+                  <li key={i} className="flex flex-wrap items-baseline justify-between gap-2 rounded-2xl bg-fundo px-3 py-2 text-sm">
+                    <span>{data(h.criado_em)} · {baixou ? "baixou" : "subiu"} de {dinheiro(h.preco_anterior)} para <strong>{dinheiro(h.preco_novo)}</strong></span>
+                    {baixou && <span className="adesivo text-[10px]">−{dinheiro(Number(h.preco_anterior) - Number(h.preco_novo))}</span>}
+                  </li>
+                );
+              })}
+            </ul>
+            <p className="mt-2 text-xs text-suave">Preço atual: {dinheiro(a.preco)}. Favorite o anúncio para ser avisado se baixar de novo.</p>
+          </section>
+        )}
       </div>
       <aside className="space-y-4 lg:sticky lg:top-20 lg:col-start-2 lg:row-span-2 lg:row-start-1">
         <div className="card space-y-4">
