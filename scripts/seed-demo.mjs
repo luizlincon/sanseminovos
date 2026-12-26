@@ -51,7 +51,8 @@ if (!ok(await loja.c.from("clientes_crm").select("id").eq("vendedor_id", vend).l
     ["Cliente Exemplo Três", "61900000013", "financiamento", "CG 160"],
   ];
   for (const [nome, telefone, etapa, interesse] of clientes) {
-    const c = ok(await loja.c.from("clientes_crm").insert({ vendedor_id: vend, nome, telefone, etapa, interesse, orcamento: 75000, consentimento_em: new Date().toISOString(), consentimento_origem: "balcao" }).select("id").single());
+    const c = ok(await loja.c.from("clientes_crm").insert({ vendedor_id: vend, nome, telefone, etapa, interesse, orcamento: 75000 }).select("id").single());
+    ok(await loja.c.rpc("registrar_consentimento", { p_cliente: c.id }));
     ok(await loja.c.from("tarefas_lembretes").insert({ vendedor_id: vend, cliente_id: c.id, titulo: "Ligar para retornar a proposta (exemplo)", tipo: "ligar", vence_em: new Date(Date.now() - 3600_000).toISOString() }));
     const e = ok(await loja.c.from("etiquetas").select("id").eq("vendedor_id", vend).eq("nome", "exemplo"));
     const id = e[0]?.id ?? ok(await loja.c.from("etiquetas").insert({ vendedor_id: vend, nome: "exemplo" }).select("id").single()).id;

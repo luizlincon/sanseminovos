@@ -151,7 +151,9 @@ describe("WhatsApp", () => {
   });
 
   it("outra loja não dispara para o cliente da loja A", async () => {
-    ok(await a.c.from("clientes_crm").update({ consentimento_em: new Date().toISOString(), consentimento_origem: "balcao", consentimento_texto: "aceito" }).eq("id", clienteA));
+    // consentimento não se grava direto na tabela: só pela função, com origem controlada
+    expect((await a.c.from("clientes_crm").update({ consentimento_em: "2020-01-01", consentimento_texto: "inventado" }).eq("id", clienteA)).error).toBeTruthy();
+    ok(await a.c.rpc("registrar_consentimento", { p_cliente: clienteA }));
     expect((await b.c.rpc("enfileirar_envio", { p_cliente: clienteA, p_texto: "spam" })).error).toBeTruthy();
     expect((await b.c.from("whatsapp_envios").insert({ vendedor_id: vA, destino: "cliente", texto: "x" })).error).toBeTruthy();
     expect((await a.c.rpc("reservar_envios")).error).toBeTruthy();
@@ -210,7 +212,8 @@ describe("WhatsApp", () => {
   it("regra só envia com modelo aprovado e uma vez por silêncio", async () => {
     const t = ok(await a.c.from("whatsapp_templates").insert({ vendedor_id: vA, nome: "retomada", texto: "Oi {nome}" }).select("id").single()) as { id: string };
     ok(await a.c.from("whatsapp_regras").insert({ vendedor_id: vA, template_id: t.id, gatilho: "sem_resposta", dias: 2 }));
-    const c = ok(await a.c.from("clientes_crm").insert({ vendedor_id: vA, nome: "Pedro", telefone: "61955554444", etapa: "conversando", consentimento_em: new Date().toISOString(), consentimento_origem: "balcao" }).select("id").single()) as { id: string };
+    const c = ok(await a.c.from("clientes_crm").insert({ vendedor_id: vA, nome: "Pedro", telefone: "61955554444", etapa: "conversando" }).select("id").single()) as { id: string };
+    ok(await a.c.rpc("registrar_consentimento", { p_cliente: c.id }));
     ok(await srv.from("clientes_crm").update({ ultima_enviada_em: new Date(Date.now() - 5 * 86_400_000).toISOString() }).eq("id", c.id));
     const fila = async () => ok(await a.c.from("whatsapp_envios").select("texto").eq("cliente_id", c.id)) as { texto: string }[];
     ok(await srv.rpc("aplicar_regras", { p_agora: meioDia() }));
@@ -384,7 +387,7 @@ describe("loja, métricas, atendimento e agendamento", () => {
     const agendar = (u = d.c) => u.rpc("agendar_mensagem", { p_cliente: c.id, p_titulo: "Retornar", p_quando: quando, p_texto: "Oi Caio" });
     expect((await agendar()).error?.message).toMatch(/consentimento/);
     expect(ok(await d.c.from("tarefas_lembretes").select("id").eq("cliente_id", c.id))).toHaveLength(0);
-    ok(await d.c.from("clientes_crm").update({ consentimento_em: new Date().toISOString(), consentimento_origem: "presencial" }).eq("id", c.id));
+    ok(await d.c.rpc("registrar_consentimento", { p_cliente: c.id }));
     expect((await agendar(a.c)).error).toBeTruthy();
     ok(await agendar());
     ok(await d.c.rpc("enfileirar_envio", { p_cliente: c.id, p_texto: "mensagem de hoje" }));

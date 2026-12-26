@@ -44,8 +44,9 @@ for (let i = 0; i < 30; i++) {
 const c = ok(await loja.from("clientes_crm").insert({
   vendedor_id: v.id, nome: `Maximiliano ${SEMESPACO} de Albuquerque (exemplo)`, telefone: "61900000099", etapa: "proposta",
   interesse: `Mercedes-Benz Classe GLE 450 4MATIC Coupé ${SEMESPACO}`, orcamento: 99999999, pagamento: "troca", troca_modelo: SEMESPACO, troca_ano: 2020,
-  email: "um.endereco.de.email.extremamente.comprido.de.exemplo@dominio-ficticio-muito-longo.example", consentimento_em: new Date().toISOString(), consentimento_origem: "balcao",
+  email: "um.endereco.de.email.extremamente.comprido.de.exemplo@dominio-ficticio-muito-longo.example",
 }).select("id").single());
+ok(await loja.rpc("registrar_consentimento", { p_cliente: c.id }));
 for (let i = 0; i < 4; i++) {
   const e = ok(await loja.from("etiquetas").insert({ vendedor_id: v.id, nome: `etiqueta-comprida-${i}-exemplo`.slice(0, 30) }).select("id").single());
   ok(await loja.from("cliente_etiquetas").insert({ vendedor_id: v.id, cliente_id: c.id, etiqueta_id: e.id }));

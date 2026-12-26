@@ -60,7 +60,7 @@ conferir("mensagem vira um cliente, registrada uma só vez", c.length === 1 && c
 conferir("cron sem segredo é rejeitado", (await fetch(`${BASE}/api/cron`, { method: "POST" })).status === 401);
 
 // envio com a instância sem celular pareado: tem de registrar o erro e reagendar
-ok(await loja.from("clientes_crm").update({ consentimento_em: new Date().toISOString(), consentimento_origem: "balcao" }).eq("id", c[0].id));
+ok(await loja.rpc("registrar_consentimento", { p_cliente: c[0].id }));
 ok(await srv.from("whatsapp_instancias").update({ status: "conectado", hora_inicio: 7, hora_fim: 21 }).eq("vendedor_id", v));
 const eid = ok(await loja.rpc("enfileirar_envio", { p_cliente: c[0].id, p_texto: "Oi {nome}", p_quando: new Date(0).toISOString() }));
 // o horário comercial pode estar fechado agora; como lembrete interno o envio ignora a janela
