@@ -1,36 +1,52 @@
 import Link from "next/link";
 import BotaoComparar from "./BotaoComparar";
+import { lerFicha } from "@/lib/ficha";
 import { dinheiro, miniUrl, km } from "@/lib/formato";
 
 export type Card = {
   id: string; tipo: string; marca: string; modelo: string; versao: string; ano: number; km: number; preco: number; cidade: string;
-  vendedores: { nome_publico: string; tipo: string; status: string };
+  cambio?: string; descricao?: string; ficha?: unknown; fipe_valor?: number | null; fipe_mes?: string | null;
+  vendedores: { nome_publico: string; tipo: string; status: string; whatsapp?: string; slug?: string };
   fotos_anuncio: { path: string; capa: boolean; ordem: number }[];
 };
-export const CAMPOS_CARD = "id, tipo, marca, modelo, versao, ano, km, preco, cidade, vendedores!inner(nome_publico, tipo, status), fotos_anuncio(path, capa, ordem)";
+export const CAMPOS_CARD = "id, tipo, marca, modelo, versao, ano, km, preco, cidade, cambio, descricao, ficha, fipe_valor, fipe_mes, vendedores!inner(nome_publico, tipo, status, whatsapp, slug), fotos_anuncio(path, capa, ordem)";
 export const capa = (f: Card["fotos_anuncio"]) => [...f].sort((a, b) => Number(b.capa) - Number(a.capa) || a.ordem - b.ordem)[0];
 export const selo = (v: { tipo: string; status: string }) =>
-  v.status !== "aprovado" ? "Não verificado" : v.tipo === "loja" ? "✓ Loja oficial" : "✓ Autônomo verificado";
+  v.status !== "aprovado" ? "Não verificado" : v.tipo === "loja" ? "Loja verificada" : "Autônomo verificado";
+/** Percentual abaixo da FIPE, só quando há valor de FIPE consultado e a conta sustenta. */
+export const abaixoFipe = (a: { preco: number; fipe_valor?: number | null }) => {
+  const fipe = Number(a.fipe_valor ?? 0);
+  if (!fipe || Number(a.preco) >= fipe) return null;
+  const pct = Math.round((1 - Number(a.preco) / fipe) * 100);
+  return pct >= 1 ? pct : null;
+};
 
 export default function CardAnuncio({ a, distancia }: { a: Card; distancia?: number }) {
   const f = capa(a.fotos_anuncio);
+  const pct = abaixoFipe(a);
+  const extras = (lerFicha(a.ficha).extras ?? []).slice(0, 2);
+  const verificado = a.vendedores.status === "aprovado";
   return (
-    <article className="card entra flex flex-col overflow-hidden p-0 transition hover:-translate-y-0.5 hover:shadow-lg">
+    <article className="card entra relative flex flex-col overflow-hidden p-0 transition hover:-translate-y-0.5 hover:shadow-lg">
       <Link href={`/anuncio/${a.id}`} className="block flex-1">
-        <div className="aspect-[4/3] bg-linha">
-          {f && <img src={miniUrl(f.path)} alt={`${a.marca} ${a.modelo}`} loading="lazy" className="h-full w-full object-cover" />}
+        <div className="relative aspect-[4/3] bg-linha">
+          {f
+            ? <img src={miniUrl(f.path)} alt={`${a.marca} ${a.modelo}`} loading="lazy" className="h-full w-full object-cover" />
+            : <span className="grid h-full place-items-center px-3 text-center text-sm text-suave">Sem foto ainda</span>}
+          <span className={`${verificado ? "selo-verificado" : "selo"} absolute top-2 left-2 shadow`}>{selo(a.vendedores)}</span>
+          {pct && <span className="adesivo absolute bottom-2 left-2">Abaixo da FIPE −{pct}%</span>}
         </div>
-        <div className="space-y-1 p-4 pb-2">
-          <p className="text-xl font-semibold text-marca">{dinheiro(a.preco)}</p>
-          <h3 className="line-clamp-2 font-medium">{a.marca} {a.modelo} <span className="text-suave">{a.versao}</span></h3>
-          <p className="text-sm text-suave">{a.ano} · {km(a.km)} · {a.cidade}{distancia != null && <> · {distancia < 1 ? "menos de 1" : Math.round(distancia)} km de você</>}</p>
-          <p className="flex items-center justify-between gap-2 pt-1 text-sm">
-            <span className="min-w-0 truncate">{a.vendedores.nome_publico}</span>
-            <span className="selo shrink-0">{selo(a.vendedores)}</span>
-          </p>
+        <div className="space-y-1 p-3 sm:p-4">
+          <p className="preco text-lg sm:text-[22px]">{dinheiro(a.preco)}</p>
+          <h3 className="line-clamp-2 leading-snug font-bold">{a.marca} {a.modelo} <span className="font-medium text-suave">{a.versao}</span></h3>
+          <p className="text-[13px] text-suave sm:text-sm">{a.ano} · {km(a.km)} · {a.cidade}{distancia != null && <> · {distancia < 1 ? "menos de 1" : Math.round(distancia)} km de você</>}</p>
+          {!!extras.length && (
+            <p className="flex flex-wrap gap-1 pt-0.5">{extras.map((e) => <span key={e} className="selo">{e}</span>)}</p>
+          )}
+          <p className="truncate pt-0.5 text-[13px] font-medium sm:text-sm">{a.vendedores.nome_publico}</p>
         </div>
       </Link>
-      <div className="px-4 pb-4"><BotaoComparar id={a.id} tipo={a.tipo} nome={`${a.marca} ${a.modelo} ${a.ano}`} /></div>
+      <BotaoComparar id={a.id} tipo={a.tipo} nome={`${a.marca} ${a.modelo} ${a.ano}`} variante="sobreFoto" />
     </article>
   );
 }

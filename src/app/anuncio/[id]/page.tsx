@@ -10,7 +10,7 @@ import QuandoVisita from "@/components/QuandoVisita";
 import Botao from "@/components/Botao";
 import BotaoComparar from "@/components/BotaoComparar";
 import { lerFicha } from "@/lib/ficha";
-import { selo } from "@/components/CardAnuncio";
+import CardAnuncio, { CAMPOS_CARD, selo, type Card } from "@/components/CardAnuncio";
 import Compartilhar from "@/components/Compartilhar";
 import Contato from "@/components/Contato";
 import Rastro from "@/components/Rastro";
@@ -49,6 +49,18 @@ export default async function Anuncio({ params }: P) {
   const v = a.vendedores;
   const dados = [["Ano", a.ano], ["Quilometragem", km(a.km)], ["Câmbio", { manual: "Manual", automatico: "Automático" }[a.cambio as "manual"] ?? "—"], ["Combustível", a.combustivel || "—"], ["Cidade", a.cidade]];
   const f = lerFicha(a.ficha);
+  const pub = publico();
+  const [{ data: outros }, { data: similares }] = await Promise.all([
+    pub.from("anuncios").select(CAMPOS_CARD).eq("vendedor_id", a.vendedor_id).eq("status", "ativo").neq("id", a.id).order("publicado_em", { ascending: false }).limit(4),
+    pub.from("anuncios").select(CAMPOS_CARD).eq("status", "ativo").eq("tipo", a.tipo).neq("id", a.id)
+      .gte("preco", Number(a.preco) * 0.7).lte("preco", Number(a.preco) * 1.3)
+      .order("publicado_em", { ascending: false }).limit(8),
+  ]);
+  const outrosIds = new Set((outros ?? []).map((x) => x.id));
+  const parecidos = ((similares ?? []) as unknown as Card[]).filter((x) => !outrosIds.has(x.id)).slice(0, 4);
+  const fipe = Number(a.fipe_valor ?? 0);
+  const diffFipe = fipe ? Math.round((Number(a.preco) / fipe - 1) * 100) : null;
+  const posFipe = diffFipe == null ? 50 : Math.min(96, Math.max(4, 50 + diffFipe * 2));
   const moto = a.tipo === "moto";
   dados.push(...([["Tipo de veículo", f.carroceria], ["Cor", f.cor], ["Portas", moto ? undefined : f.portas], ["Direção", f.direcao], ["Motor", f.motor],
     ["Potência", f.potencia_cv && `${f.potencia_cv} cv`], ["Cilindrada", f.cilindrada && `${f.cilindrada} cc`], ["Final da placa", f.final_placa], ["Kit GNV", f.gnv]] as [string, string | number | undefined][])
@@ -65,12 +77,30 @@ export default async function Anuncio({ params }: P) {
         ))}
         {a.descricao && <section className="card"><h2>Descrição do veículo</h2><p className="mt-2 whitespace-pre-line">{a.descricao}</p></section>}
       </div>
-      <aside className="space-y-4 lg:col-start-2 lg:row-span-2 lg:row-start-1">
+      <aside className="space-y-4 lg:sticky lg:top-20 lg:col-start-2 lg:row-span-2 lg:row-start-1">
         <div className="card space-y-4">
           <div>
             <h1 className="text-2xl md:text-2xl">{titulo}</h1>
-            <p className="mt-1 text-3xl font-semibold text-marca">{dinheiro(a.preco)}</p>
+            <p className="preco mt-1 text-4xl">{dinheiro(a.preco)}</p>
+            <p className="mt-1 text-sm text-suave">{a.ano} · {km(a.km)} · {a.cidade}</p>
+            {!!f.extras?.length && <p className="mt-2 flex flex-wrap gap-1.5">{f.extras.map((e) => <span key={e} className="selo">{e}</span>)}</p>}
           </div>
+          {diffFipe != null && (
+            <div className="rounded-2xl bg-fundo p-4">
+              <p className="flex flex-wrap items-baseline justify-between gap-2">
+                <strong>Preço vs. FIPE</strong>
+                <span className={diffFipe < -3 ? "adesivo" : "selo"}>
+                  {diffFipe < -3 ? `Abaixo da FIPE ${diffFipe}%` : diffFipe > 3 ? `Acima da FIPE +${diffFipe}%` : "Na média da FIPE"}
+                </span>
+              </p>
+              <div className="relative mt-3 h-2.5 rounded-full bg-linha" role="img" aria-label={`Anúncio ${dinheiro(a.preco)}, FIPE ${dinheiro(fipe)}`}>
+                <span className="absolute top-1/2 h-5 w-1.5 -translate-x-1/2 -translate-y-1/2 rounded bg-tinta" style={{ left: `${posFipe}%` }} />
+                <span className="absolute top-1/2 left-1/2 h-3.5 w-0.5 -translate-x-1/2 -translate-y-1/2 bg-suave" />
+              </div>
+              <p className="mt-2 flex justify-between text-xs text-suave"><span>Abaixo</span><span>FIPE {dinheiro(fipe)}{a.fipe_mes ? ` · ${a.fipe_mes}` : ""}</span><span>Acima</span></p>
+              <p className="mt-1 text-xs text-suave">Conta: {dinheiro(a.preco)} ÷ {dinheiro(fipe)} = {diffFipe > 0 ? "+" : ""}{diffFipe}%.</p>
+            </div>
+          )}
           <Contato anuncio={a.id} consentimento={TEXTO_CONSENTIMENTO}
             link={waLink(v.whatsapp, `Olá! Vi o ${titulo} ${a.ano} no site (cód. ${a.codigo}). Ainda está disponível?`)} />
           {v.tipo === "loja" && v.status === "aprovado" && (
@@ -90,7 +120,7 @@ export default async function Anuncio({ params }: P) {
               )}
             </details>
           )}
-          <details>
+          <details id="chat" className="scroll-mt-24">
             <summary className="btn-2 w-full list-none">Conversar pelo chat</summary>
             {user ? (
               <form action={iniciarChat.bind(null, a.id)} className="space-y-3 pt-3">
@@ -118,7 +148,7 @@ export default async function Anuncio({ params }: P) {
         <Link href={`/${v.slug}`} className="card block" data-loja>
           <p className="font-semibold">{v.nome_publico}</p>
           <p className="text-sm text-suave">{v.cidade}</p>
-          <span className="selo mt-2">{selo(v)}</span>
+          <span className={`${v.status === "aprovado" ? "selo-verificado" : "selo"} mt-2`}>{selo(v)}</span>
         </Link>
         <p className="rounded-2xl bg-amber-50 p-4 text-sm text-amber-900"><strong>Nunca pague sinal sem ver o veículo.</strong> Confira documento e procedência antes de fechar.</p>
         <details className="text-sm">
@@ -132,6 +162,29 @@ export default async function Anuncio({ params }: P) {
           </form>
         </details>
       </aside>
+      {(!!outros?.length || !!parecidos.length) && (
+        <div className="order-4 space-y-6 lg:col-span-2">
+          {!!outros?.length && (
+            <section>
+              <h2 className="mb-3">Outros veículos de {v.nome_publico}</h2>
+              <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">{(outros as unknown as Card[]).map((x) => <CardAnuncio key={x.id} a={x} />)}</div>
+            </section>
+          )}
+          {!!parecidos.length && (
+            <section>
+              <h2 className="mb-3">Parecidos no preço</h2>
+              <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">{parecidos.map((x) => <CardAnuncio key={x.id} a={x} />)}</div>
+            </section>
+          )}
+        </div>
+      )}
+      {/* barra de contato do celular: só canais que existem */}
+      <nav aria-label="Contato rápido" className="fixed inset-x-3 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-30 flex gap-2 rounded-full border border-linha bg-papel/95 p-1.5 shadow-[0_8px_24px_rgba(60,45,20,.22)] backdrop-blur lg:hidden">
+        <a className="btn-zap flex-1 px-3" target="_blank" rel="noopener noreferrer"
+          href={waLink(v.whatsapp, `Olá! Vi o ${titulo} ${a.ano} no site (cód. ${a.codigo}). Ainda está disponível?`)}>WhatsApp</a>
+        <a className="btn-2 flex-1 px-3" href="#chat">Chat</a>
+        <a className="btn-2 flex-1 px-3" href={`tel:+${String(v.whatsapp).replace(/\D/g, "")}`}>Ligar</a>
+      </nav>
     </div>
   );
 }

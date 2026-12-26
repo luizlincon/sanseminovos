@@ -23,7 +23,7 @@ export default async function ParaVoce() {
     <section className="mb-6 space-y-3" aria-label="Para você">
       <div className="flex items-center justify-between gap-2"><h2>Para você</h2><Link href="/procuro" className="flex min-h-11 items-center text-sm underline">Ajustar</Link></div>
       {!lista.length && <p className="card p-4">Ainda não há veículos nesse perfil. Ajuste a faixa de preço ou o ano.</p>}
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{lista.map((a) => <CardAnuncio key={a.id} a={a} />)}</div>
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3 2xl:grid-cols-4">{lista.map((a) => <CardAnuncio key={a.id} a={a} />)}</div>
     </section>
   );
 }

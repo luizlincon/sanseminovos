@@ -1,44 +1,58 @@
 @import "tailwindcss";
 
 @theme {
-  --color-marca: #e0001a;
-  --color-marca-escura: #b80015;
-  --color-fundo: #f5f5f7;
-  --color-linha: #e8e8ed;
-  --color-tinta: #1d1d1f;
-  --color-suave: #5f5f66;
+  /* Paleta aprovada pelo Lincon (25/12/2026): papel creme, preto asfalto,
+     vermelho capa só em preço/busca/ação, amarelo só no adesivo,
+     verde só em confiança e WhatsApp. */
+  --color-marca: #c8102e;
+  --color-marca-escura: #9d0c24;
+  --color-fundo: #f6f0e4;
+  --color-papel: #fffdf8;
+  --color-linha: #e3d9c6;
+  --color-tinta: #171512;
+  --color-suave: #5c554b;
+  --color-chamada: #ffd400;
+  --color-sinal: #08734c;
+  --color-zap: #128c4b;
+  --color-zap-escuro: #0e733d;
   --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
 }
 
 @layer base {
+  html { scroll-behavior: smooth; }
   body { background: var(--color-fundo); color: var(--color-tinta); -webkit-font-smoothing: antialiased; overflow-wrap: anywhere; }
-  /* itens de grade e flex podem encolher; senão um texto longo empurra a tela toda */
   :where(main *) { min-width: 0; }
   select { text-overflow: ellipsis; }
-  h1 { @apply text-3xl font-semibold tracking-tight md:text-4xl; }
-  h2 { @apply text-xl font-semibold tracking-tight; }
+  h1 { @apply text-3xl font-extrabold tracking-[-0.02em] md:text-4xl; }
+  h2 { @apply text-xl font-bold tracking-[-0.01em]; }
   summary { min-height: 2.75rem; padding-block: .625rem; cursor: pointer; }
   :focus-visible { outline: 3px solid var(--color-marca); outline-offset: 2px; }
 }
 @utility btn {
-  @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-5 text-[15px] font-medium transition active:scale-[.98] cursor-pointer disabled:opacity-50;
+  @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-5 text-[15px] font-semibold transition active:scale-[.98] cursor-pointer disabled:opacity-50;
 }
 @layer components {
   .btn-1 { @apply btn bg-marca text-white hover:bg-marca-escura; }
-  .btn-2 { @apply btn border border-linha bg-white hover:bg-fundo; }
-  .chip { @apply inline-flex min-h-11 shrink-0 items-center rounded-full border border-linha bg-white px-4 text-sm transition hover:border-tinta/40; }
+  .btn-2 { @apply btn border border-linha bg-papel hover:border-tinta/40; }
+  .btn-zap { @apply btn bg-zap text-white hover:bg-zap-escuro; }
+  .btn-preto { @apply btn bg-tinta text-white hover:bg-black; }
+  .chip { @apply inline-flex min-h-11 shrink-0 items-center rounded-full border border-linha bg-papel px-4 text-sm font-medium transition hover:border-tinta/40; }
   .chip-on { @apply border-tinta bg-tinta text-white; }
-  .card { @apply rounded-3xl border border-linha bg-white p-5 shadow-[0_2px_12px_rgba(0,0,0,.04)]; }
-  .campo { @apply mt-1 block min-h-12 w-full rounded-2xl border border-linha bg-white px-4 text-base; }
+  .card { @apply rounded-[22px] border border-linha bg-papel p-5 shadow-[0_2px_14px_rgba(60,45,20,.07)]; }
+  .campo { @apply mt-1 block min-h-12 w-full rounded-2xl border border-linha bg-papel px-4 text-base; }
   select.campo { @apply pr-1 pl-2.5; }
   textarea.campo { @apply py-3; }
   .rotulo { @apply block text-sm font-medium text-suave; }
-  .selo { @apply inline-flex items-center rounded-full bg-fundo px-2.5 py-0.5 text-xs font-medium text-tinta; }
+  .selo { @apply inline-flex items-center rounded-full bg-fundo px-2.5 py-0.5 text-xs font-semibold text-tinta; }
+  .selo-verificado { @apply inline-flex items-center rounded-full bg-sinal px-2.5 py-1 text-xs font-bold text-white; }
+  /* adesivo amarelo torto: só para fato calculado (abaixo da FIPE) */
+  .adesivo { @apply inline-block -rotate-3 rounded-md bg-chamada px-2 py-1 text-xs font-extrabold tracking-wide text-tinta uppercase shadow-[0_2px_6px_rgba(60,45,20,.25)]; }
+  .preco { @apply font-extrabold tracking-[-0.02em] text-marca tabular-nums; }
+  .esqueleto { @apply animate-pulse rounded-[22px] bg-linha/70; }
 }
 @keyframes entra { from { opacity: 0; transform: translateY(8px); } }
 .entra { animation: entra .35s ease both; }
-@media (prefers-reduced-motion: reduce) { *, .entra { animation: none !important; transition: none !important; } }
-/* celular muito estreito: um campo por linha nos filtros (fora de @layer para vencer a grade) */
+@media (prefers-reduced-motion: reduce) { *, .entra { animation: none !important; transition: none !important; } html { scroll-behavior: auto; } }
 @media (max-width: 359px) {
   :is(form.grid-cols-2, form .grid-cols-2):has(select) { grid-template-columns: minmax(0, 1fr); }
   :is(form.grid-cols-2, form .grid-cols-2):has(select) > * { grid-column: 1 / -1; }

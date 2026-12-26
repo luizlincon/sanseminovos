@@ -1,9 +1,11 @@
 import Link from "next/link";
-import CardAnuncio, { CAMPOS_CARD, type Card } from "@/components/CardAnuncio";
+import CardAnuncio, { CAMPOS_CARD, abaixoFipe, capa, selo, type Card } from "@/components/CardAnuncio";
 import PertoDeMim from "@/components/PertoDeMim";
 import ParaVoce from "@/components/ParaVoce";
 import { buscar, ORDENS, RAIOS, type Filtros } from "@/lib/busca";
 import { NOMES_CIDADES } from "@/lib/cidades";
+import { lerFicha } from "@/lib/ficha";
+import { dinheiro, fotoUrl, km, waLink } from "@/lib/formato";
 import { CIDADE_PADRAO, MARCA } from "@/lib/marca";
 import type { Metadata } from "next";
 import Mascara from "@/components/Mascara";
@@ -17,7 +19,7 @@ export async function generateMetadata({ searchParams }: { searchParams: Promise
 export default async function Busca({ searchParams }: { searchParams: Promise<Filtros> }) {
   const f = await searchParams;
   const { itens, total, pagina, paginas, marcas, raio } = await buscar(f, CAMPOS_CARD);
-  const ate30 = Number((f.ate ?? "").replace(/\D/g, "")) === 30000;
+  const ate50 = Number((f.ate ?? "").replace(/\D/g, "")) === 50000;
   const url = (mudancas: Partial<Filtros>) => {
     const q = new URLSearchParams();
     for (const [k, v] of Object.entries({ ...f, pagina: undefined, ...mudancas })) if (v) q.set(k, String(v));
@@ -27,6 +29,7 @@ export default async function Busca({ searchParams }: { searchParams: Promise<Fi
     <Link key={rotulo} href={href} className={`chip ${ativo ? "chip-on" : ""}`}>{rotulo}</Link>
   );
   const limpo = !Object.entries(f).some(([k, v]) => v && k !== "pagina");
+  const ativos = Object.entries(f).filter(([k, v]) => v && !["pagina", "q"].includes(k)).length;
   const sel = (nome: keyof Filtros, rotulo: string, opcoes: [string, string][]) => (
     <label className="rotulo">{rotulo}
       <select name={nome} defaultValue={f[nome] ?? (nome === "raio" ? String(raio) : "")} className="campo">
@@ -37,67 +40,136 @@ export default async function Busca({ searchParams }: { searchParams: Promise<Fi
   const num = (nome: keyof Filtros, rotulo: string) => (
     <label className="rotulo">{rotulo}<Mascara tipo={nome === "de" || nome === "ate" ? "dinheiro" : nome === "km" ? "milhar" : "ano"} name={nome} defaultValue={f[nome]} /></label>
   );
+  const formularioFiltros = (colunas: string) => (
+    <form action="/" key={url({})} className={`grid gap-3 ${colunas}`}>
+      {f.q && <input type="hidden" name="q" value={f.q} />}
+      {f.perto && <input type="hidden" name="perto" value={f.perto} />}
+      {raio && sel("raio", "Raio", RAIOS.map((r): [string, string] => [String(r), `até ${r} km`]))}
+      {sel("tipo", "Tipo", [["", "Todos"], ["carro", "Carro"], ["moto", "Moto"]])}
+      {sel("marca", "Marca", [["", "Todas"], ...marcas.map((m): [string, string] => [m, m])])}
+      {sel("cidade", "Cidade", [["", "Todas"], ...NOMES_CIDADES.map((c): [string, string] => [c, c])])}
+      {sel("vendedor", "Vendedor", [["", "Todos"], ["loja", "Loja oficial"], ["autonomo", "Autônomo"]])}
+      {num("de", "Preço mínimo")}{num("ate", "Preço máximo")}
+      {num("anode", "Ano mínimo")}{num("anoate", "Ano máximo")}
+      {num("km", "Km máximo")}
+      {sel("ordem", "Ordenar", Object.entries(ORDENS))}
+      <div className="flex flex-wrap gap-2 self-end"><button className="btn-1">Aplicar</button><Link href="/" className="btn-2">Limpar</Link></div>
+    </form>
+  );
+  const lista = itens as unknown as (Card & { distancia?: number })[];
+  // oferta da capa: o primeiro anúncio real da vitrine limpa, sem inventar destaque
+  const destaque = limpo && pagina === 1 && lista.length > 2 ? lista[0] : null;
+  const grade = destaque ? lista.slice(1) : lista;
+  const fotoDestaque = destaque ? capa(destaque.fotos_anuncio) : null;
+  const pctDestaque = destaque ? abaixoFipe(destaque) : null;
+  const extrasDestaque = destaque ? (lerFicha(destaque.ficha).extras ?? []).slice(0, 3) : [];
+  const fraseDestaque = destaque?.descricao?.split("\n").map((l) => l.trim()).find(Boolean)?.slice(0, 140);
   return (
     <>
-      <h1>Seu próximo seminovo em {CIDADE_PADRAO}</h1>
-      <form action="/" className="sticky top-14 z-10 -mx-4 space-y-3 bg-fundo/85 px-4 py-3 backdrop-blur-xl">
-        <div className="flex gap-2">
-          <input name="q" defaultValue={f.q} placeholder="Modelo, marca, loja ou cidade" aria-label="Buscar" className="campo mt-0 rounded-full" />
+      {/* topo preto limpo, sem forma decorativa: identidade é tipografia e foto real */}
+      <section className="rounded-[26px] bg-tinta px-5 pt-7 pb-12 text-white sm:px-8 sm:pt-9">
+        <p className="text-xs font-bold tracking-[0.18em] text-white/70 uppercase">Brasília e entorno · ofertas de hoje</p>
+        <h1 className="mt-2 max-w-2xl text-[32px] leading-[1.05] sm:text-5xl">
+          Carro e moto de <span className="text-[#ff4d6a]">loja verificada</span> no DF.
+        </h1>
+        <p className="mt-3 max-w-xl text-[15px] text-white/85 sm:text-base">
+          Preço comparado com a FIPE, km exato no anúncio e conversa direto no WhatsApp da loja. Sem sinal antes de ver o veículo.
+        </p>
+      </section>
+      <form action="/" className="sticky top-16 z-10 -mt-7 space-y-3 px-1 sm:px-3">
+        <div className="flex gap-1.5 rounded-full border border-linha bg-papel p-1.5 shadow-[0_8px_24px_rgba(60,45,20,.18)]">
+          <input name="q" defaultValue={f.q} placeholder="Onix, Corolla, moto até 30 mil…" aria-label="Buscar" className="min-h-11 min-w-0 flex-1 rounded-full bg-transparent px-4 text-base outline-none" />
           <button className="btn-1 shrink-0 whitespace-nowrap">Buscar</button>
         </div>
         <div className="flex gap-2 overflow-x-auto pb-1">
           {chip("Todos", limpo, "/")}
           {chip("Carros", f.tipo === "carro", url({ tipo: f.tipo === "carro" ? "" : "carro" }))}
           {chip("Motos", f.tipo === "moto", url({ tipo: f.tipo === "moto" ? "" : "moto" }))}
-          {chip("Até R$ 30 mil", ate30, url({ ate: ate30 ? "" : "30000" }))}
-          {chip("Lojas oficiais", f.vendedor === "loja", url({ vendedor: f.vendedor === "loja" ? "" : "loja" }))}
+          {chip("Até R$ 50 mil", ate50, url({ ate: ate50 ? "" : "50000" }))}
+          {chip("Loja oficial", f.vendedor === "loja", url({ vendedor: f.vendedor === "loja" ? "" : "loja" }))}
           <PertoDeMim ativo={!!f.perto} params={new URLSearchParams(Object.entries(f).filter(([, v]) => v) as [string, string][]).toString()} />
           {chip("Favoritos", false, "/favoritos")}
         </div>
       </form>
-      <details className="card mb-4 py-3">
-        <summary className="min-h-11 cursor-pointer font-medium">Filtros e ordenação</summary>
-        <form action="/" key={url({})} className="mt-4 grid grid-cols-2 gap-3 md:grid-cols-4">
-          {f.q && <input type="hidden" name="q" value={f.q} />}
-          {f.perto && <input type="hidden" name="perto" value={f.perto} />}
-          {raio && sel("raio", "Raio", RAIOS.map((r): [string, string] => [String(r), `até ${r} km`]))}
-          {sel("tipo", "Tipo", [["", "Todos"], ["carro", "Carro"], ["moto", "Moto"]])}
-          {sel("marca", "Marca", [["", "Todas"], ...marcas.map((m): [string, string] => [m, m])])}
-          {sel("cidade", "Cidade", [["", "Todas"], ...NOMES_CIDADES.map((c): [string, string] => [c, c])])}
-          {sel("vendedor", "Vendedor", [["", "Todos"], ["loja", "Loja oficial"], ["autonomo", "Autônomo"]])}
-          {num("de", "Preço mínimo")}{num("ate", "Preço máximo")}
-          {num("anode", "Ano mínimo")}{num("anoate", "Ano máximo")}
-          {num("km", "Km máximo")}
-          {sel("ordem", "Ordenar", Object.entries(ORDENS))}
-          <div className="col-span-2 flex gap-2 self-end"><button className="btn-1">Aplicar</button><Link href="/" className="btn-2">Limpar filtros</Link></div>
-        </form>
-      </details>
-      {!Object.values(f).some(Boolean) && <ParaVoce />}
-      {raio && (
-        <div className="mb-3 flex gap-2 overflow-x-auto pb-1" role="group" aria-label="Raio de busca">
-          {RAIOS.map((r) => chip(`${r} km`, r === raio, url({ raio: String(r) })))}
+
+      <div className="mt-4 grid items-start gap-5 lg:grid-cols-[260px_minmax(0,1fr)]">
+        <aside className="card sticky top-36 hidden lg:block" aria-label="Filtros">
+          <h2 className="mb-3 text-lg">Filtrar ofertas</h2>
+          {formularioFiltros("grid-cols-1")}
+        </aside>
+        <div className="min-w-0">
+          <details className="card mb-4 py-2 lg:hidden">
+            <summary className="flex min-h-11 cursor-pointer items-center justify-between font-bold">
+              Filtros e ordenação
+              {ativos > 0 && <span className="selo bg-tinta text-white">{ativos} ativo{ativos > 1 ? "s" : ""}</span>}
+            </summary>
+            <div className="pt-3">{formularioFiltros("grid-cols-2")}</div>
+          </details>
+          {limpo && <ParaVoce />}
+          {raio && (
+            <div className="mb-3 flex gap-2 overflow-x-auto pb-1" role="group" aria-label="Raio de busca">
+              {RAIOS.map((r) => chip(`${r} km`, r === raio, url({ raio: String(r) })))}
+            </div>
+          )}
+          <p className="mb-3 text-sm text-suave" aria-live="polite">
+            {total} {total === 1 ? "oferta" : "ofertas"}
+            {!limpo && <> · <Link href="/" className="font-semibold underline">limpar filtros</Link></>}
+          </p>
+
+          {destaque && (
+            <article className="card entra mb-5 overflow-hidden p-0">
+              <div className="grid sm:grid-cols-2">
+                <Link href={`/anuncio/${destaque.id}`} className="relative block aspect-[4/3] bg-linha sm:aspect-auto sm:min-h-72">
+                  {fotoDestaque
+                    ? <img src={fotoUrl(fotoDestaque.path)} alt={`${destaque.marca} ${destaque.modelo}`} className="absolute inset-0 h-full w-full object-cover" />
+                    : <span className="grid h-full place-items-center text-suave">Sem foto ainda</span>}
+                  <span className="selo-verificado absolute top-3 left-3 shadow">{selo(destaque.vendedores)}</span>
+                  {pctDestaque && <span className="adesivo absolute bottom-3 left-3 text-sm">Abaixo da FIPE −{pctDestaque}%</span>}
+                </Link>
+                <div className="space-y-2 p-5 sm:p-6">
+                  <p className="text-xs font-bold tracking-[0.18em] text-suave uppercase">Oferta da capa</p>
+                  <h2 className="text-2xl leading-tight sm:text-3xl">
+                    <Link href={`/anuncio/${destaque.id}`}>{destaque.marca} {destaque.modelo} <span className="font-semibold text-suave">{destaque.versao}</span></Link>
+                  </h2>
+                  <p className="preco text-3xl sm:text-4xl">{dinheiro(destaque.preco)}</p>
+                  <p className="text-suave">{destaque.ano} · {km(destaque.km)}{destaque.cambio ? ` · ${destaque.cambio === "automatico" ? "automático" : "manual"}` : ""} · {destaque.cidade}</p>
+                  {fraseDestaque && <p className="leading-snug">“{fraseDestaque}”</p>}
+                  {!!extrasDestaque.length && <p className="flex flex-wrap gap-1.5">{extrasDestaque.map((e) => <span key={e} className="selo">{e}</span>)}</p>}
+                  <p className="text-sm font-semibold">{destaque.vendedores.nome_publico}</p>
+                  <div className="flex flex-wrap gap-2 pt-1">
+                    {destaque.vendedores.whatsapp && (
+                      <a className="btn-zap" target="_blank" rel="noopener noreferrer"
+                        href={waLink(destaque.vendedores.whatsapp, `Olá! Vi o ${destaque.marca} ${destaque.modelo} ${destaque.ano} no San Seminovos. Ainda está disponível?`)}>
+                        Chamar no WhatsApp
+                      </a>
+                    )}
+                    <Link className="btn-2" href={`/anuncio/${destaque.id}`}>Ver anúncio</Link>
+                  </div>
+                </div>
+              </div>
+            </article>
+          )}
+
+          {grade.length ? (
+            <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3 2xl:grid-cols-4">
+              {grade.map((a) => <CardAnuncio key={a.id} a={a} distancia={a.distancia} />)}
+            </div>
+          ) : !destaque && (
+            <div className="card py-12 text-center">
+              <h2>Nada por aqui ainda</h2>
+              <p className="mt-2 text-suave">Tente outro modelo, aumente a faixa de preço ou veja tudo o que está no pátio.</p>
+              <Link href="/" className="btn-1 mt-4">Ver todos os anúncios</Link>
+            </div>
+          )}
+          {paginas > 1 && (
+            <nav className="mt-8 flex items-center justify-center gap-3" aria-label="Páginas">
+              {pagina > 1 && <Link className="btn-2" href={url({ pagina: String(pagina - 1) })}>Anterior</Link>}
+              <span className="text-sm text-suave">{pagina} de {paginas}</span>
+              {pagina < paginas && <Link className="btn-2" href={url({ pagina: String(pagina + 1) })}>Próxima</Link>}
+            </nav>
+          )}
         </div>
-      )}
-      <p className="mb-3 text-sm text-suave" aria-live="polite">
-        {total} {total === 1 ? "resultado" : "resultados"}
-        {!limpo && <> · <Link href="/" className="underline">limpar filtros</Link></>}
-      </p>
-      {itens.length ? (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{(itens as unknown as (Card & { distancia?: number })[]).map((a) => <CardAnuncio key={a.id} a={a} distancia={a.distancia} />)}</div>
-      ) : (
-        <div className="card py-12 text-center">
-          <h2>Nada por aqui ainda</h2>
-          <p className="mt-2 text-suave">Tente outro modelo, aumente a faixa de preço ou veja tudo.</p>
-          <Link href="/" className="btn-1 mt-4">Ver todos os anúncios</Link>
-        </div>
-      )}
-      {paginas > 1 && (
-        <nav className="mt-8 flex items-center justify-center gap-3" aria-label="Páginas">
-          {pagina > 1 && <Link className="btn-2" href={url({ pagina: String(pagina - 1) })}>Anterior</Link>}
-          <span className="text-sm text-suave">{pagina} de {paginas}</span>
-          {pagina < paginas && <Link className="btn-2" href={url({ pagina: String(pagina + 1) })}>Próxima</Link>}
-        </nav>
-      )}
+      </div>
     </>
   );
 }

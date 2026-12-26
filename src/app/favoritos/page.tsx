@@ -9,7 +9,7 @@ export default async function Favoritos() {
   return (
     <>
       <h1 className="mb-4">Favoritos</h1>
-      {itens.length ? <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{itens.map((a) => <CardAnuncio key={a.id} a={a} />)}</div>
+      {itens.length ? <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3 2xl:grid-cols-4">{itens.map((a) => <CardAnuncio key={a.id} a={a} />)}</div>
         : <p className="card">Você ainda não salvou nenhum veículo. <Link href="/" className="underline">Ver anúncios</Link></p>}
     </>
   );

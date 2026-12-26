@@ -44,13 +44,13 @@ export default async function Perfil({ params, searchParams }: P) {
         <div className="space-y-2 p-5">
           {v.logo_path && <img src={fotoUrl(v.logo_path)} alt={`Logo de ${v.nome_publico}`} className="size-20 rounded-full border border-linha object-cover" />}
           <h1>{v.nome_publico}</h1>
-          <span className="selo">{selo(v)}</span>
+          <span className={v.status === "aprovado" ? "selo-verificado" : "selo"}>{selo(v)}</span>
           <p className="text-suave">{v.cidade}{loja && <> · {loja.endereco}</>}</p>
           {loja?.horario && <p className="text-suave">Horário: {loja.horario}</p>}
           {v.descricao && <p className="whitespace-pre-line">{v.descricao}</p>}
           {media && <p>★ {media} ({notas!.length})</p>}
           <div className="flex flex-wrap gap-2">
-            <a href={waLink(v.whatsapp, `Olá! Vi a loja ${v.nome_publico} no site.`)} target="_blank" rel="noopener noreferrer" className="btn-1">Chamar no WhatsApp</a>
+            <a href={waLink(v.whatsapp, `Olá! Vi a loja ${v.nome_publico} no site.`)} target="_blank" rel="noopener noreferrer" className="btn-zap">Chamar no WhatsApp</a>
             <Compartilhar titulo={v.nome_publico} />
           </div>
         </div>
@@ -63,7 +63,7 @@ export default async function Perfil({ params, searchParams }: P) {
       </form>
       <h2>{lista.length} {lista.length === 1 ? "veículo" : "veículos"} no estoque</h2>
       {!lista.length && todos.length > 0 && <p className="card">Nada com esse filtro. <Link href={`/${v.slug}`} className="underline">Ver todo o estoque</Link></p>}
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{lista.map((a) => <CardAnuncio key={a.id} a={a} />)}</div>
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3 2xl:grid-cols-4">{lista.map((a) => <CardAnuncio key={a.id} a={a} />)}</div>
       <section className="card space-y-3">
         <h2>Avaliações</h2>
         {!notas?.length && <p className="text-suave">Ainda sem avaliações.</p>}
