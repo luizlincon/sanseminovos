@@ -8,6 +8,7 @@ export const CARROCERIAS = ["Hatch", "Sedã", "SUV", "Picape", "Minivan", "Perua
 export const CORES = ["Branco", "Preto", "Prata", "Cinza", "Vermelho", "Azul", "Verde", "Amarelo", "Laranja", "Marrom", "Bege", "Dourado", "Vinho", "Outra"];
 export const DIRECOES = ["Elétrica", "Hidráulica", "Eletro-hidráulica", "Mecânica"];
 
+const inteiro = (min: number, max: number) => z.preprocess((v) => (v === "" || v == null ? undefined : typeof v === "string" ? (numeroBR(v) ?? NaN) : v), z.number().int().min(min).max(max).optional()).catch(undefined);
 const num = (min: number, max: number) => z.preprocess((v) => (v === "" || v == null ? undefined : typeof v === "string" ? (numeroBR(v) ?? NaN) : v), z.number().min(min).max(max).optional()).catch(undefined);
 const um = (lista: string[]) => z.preprocess((v) => (v === "" ? undefined : v), z.enum(lista as [string, ...string[]]).optional()).catch(undefined);
 const varios = (lista: string[]) => z.array(z.string()).transform((l) => l.filter((i) => lista.includes(i))).optional().catch(undefined);
@@ -19,11 +20,11 @@ export const fichaSchema = z.object({
   consumo_estrada: num(1, 99),
   porta_malas_l: num(0, 3000),
   cilindrada: num(40, 3000),
-  portas: num(2, 6),
+  portas: inteiro(2, 6),
   carroceria: um(CARROCERIAS),
   cor: um(CORES),
   direcao: um(DIRECOES),
-  final_placa: num(0, 9),
+  final_placa: inteiro(0, 9),
   gnv: um(["Sim", "Não"]),
   itens: varios([...ITENS, ...ITENS_MOTO]),
   extras: varios(EXTRAS),

@@ -53,7 +53,7 @@ export default async function Desempenho({ searchParams }: { searchParams: Promi
                 <div key={r}><dt className="text-suave">{r}</dt><dd className="font-semibold">{v}</dd></div>
               ))}
             </dl>
-            {dicas(a).length > 0 && <ul className="space-y-1 rounded-2xl bg-fundo p-3 text-sm">{dicas(a).map((x) => <li key={x}><strong>Leitura:</strong> {x}</li>)}</ul>}
+            {dicas(a, dias).length > 0 && <ul className="space-y-1 rounded-2xl bg-fundo p-3 text-sm">{dicas(a, dias).map((x) => <li key={x}><strong>Leitura:</strong> {x}</li>)}</ul>}
           </article>
         ))}
       </section>

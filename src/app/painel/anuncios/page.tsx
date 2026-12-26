@@ -4,11 +4,12 @@ import { mudarStatus } from "@/app/acoes/vendedor";
 import Botao from "@/components/Botao";
 import { dinheiro, fotoUrl } from "@/lib/formato";
 import { exigirVendedor } from "@/lib/sessao";
+import { qualidade } from "@/lib/qualidade";
 
 export default async function Meus() {
   const { sb, vendedor } = await exigirVendedor();
   const [{ data: itens }, { data: leads }, { data: favs }] = await Promise.all([
-    sb.from("anuncios").select("id, marca, modelo, versao, ano, km, preco, fipe_valor, status, em_revisao, visualizacoes, fotos_anuncio(path, capa, ordem)").eq("vendedor_id", vendedor.id).order("criado_em", { ascending: false }),
+    sb.from("anuncios").select("id, tipo, marca, modelo, versao, ano, km, preco, cidade, cambio, combustivel, descricao, ficha, fipe_valor, status, em_revisao, visualizacoes, fotos_anuncio(path, capa, ordem)").eq("vendedor_id", vendedor.id).order("criado_em", { ascending: false }),
     sb.from("leads").select("anuncio_id, tipo").eq("vendedor_id", vendedor.id).limit(5000),
     sb.rpc("contagem_favoritos"),
   ]);
@@ -20,6 +21,7 @@ export default async function Meus() {
         const f = capa(a.fotos_anuncio);
         const meus = leads?.filter((l) => l.anuncio_id === a.id) ?? [];
         const pct = abaixoFipe(a);
+        const q = qualidade({ ...a, total_fotos: a.fotos_anuncio.length });
         return (
           <article key={a.id} className="card p-3">
             <div className="flex gap-4">
@@ -31,6 +33,7 @@ export default async function Meus() {
                 <Link href={`/painel/anuncios/${a.id}`} className="block min-h-11">
                   <p className="truncate font-bold">{a.marca} {a.modelo} {a.versao} {a.ano}</p>
                   <p className="preco text-xl">{dinheiro(a.preco)} <span className="selo align-middle">{a.em_revisao ? "em revisão" : a.status}</span></p>
+                  <p className="text-sm"><span className="selo">qualidade {q.nota}/100 · {q.faixa}</span>{q.acoes[0] && <span className="text-suave"> {q.acoes[0]}</span>}</p>
                   <p className="text-sm text-suave">{a.visualizacoes} visitas · {Number((favs as { anuncio_id: string; total: number }[] | null)?.find((x) => x.anuncio_id === a.id)?.total ?? 0)} favoritos · {meus.filter((l) => l.tipo === "whatsapp").length} cliques no WhatsApp · {meus.length} leads</p>
                 </Link>
               </div>

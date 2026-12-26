@@ -3,19 +3,33 @@ import * as acao from "@/app/acoes/admin";
 import Botao from "@/components/Botao";
 import { data, dinheiro, fone, fotoUrl } from "@/lib/formato";
 import { exigirAdmin } from "@/lib/sessao";
+import { sinais } from "@/lib/sinais";
 
 export const metadata = { title: "Moderação", robots: { index: false } };
 
 export default async function Admin() {
   const { sb } = await exigirAdmin();
-  const [fila, ativos, denuncias, revisao, decisoes, abuso] = await Promise.all([
+  const [fila, ativos, denuncias, revisao, decisoes, abuso, estoque] = await Promise.all([
     sb.from("vendedores").select("*, lojas(cnpj, endereco, responsavel, fachada_path), vendedores_autonomos(cpf)").eq("status", "pendente").order("criado_em"),
     sb.from("vendedores").select("id, nome_publico, tipo").eq("status", "aprovado").order("nome_publico").limit(200),
     sb.from("denuncias").select("id, motivo, detalhe, criado_em, anuncio_id, anuncios(marca, modelo)").eq("status", "aberta").order("criado_em"),
     sb.from("anuncios").select("id, marca, modelo, ano, preco, fotos_anuncio(path)").eq("em_revisao", true).neq("status", "removido"),
     sb.from("moderacao").select("id, alvo_tipo, decisao, motivo, criado_em").order("criado_em", { ascending: false }).limit(30),
     sb.from("auditoria_envios").select("vendedor_id, resultado").order("id", { ascending: false }).limit(500),
+    sb.from("anuncios").select("id, vendedor_id, marca, modelo, ano, km, preco, fipe_valor, descricao, cidade, status, em_revisao, publicado_em, fotos_anuncio(hash)").eq("status", "ativo").order("publicado_em", { ascending: false }).limit(1000),
   ]);
+  // Métricas norte BSB + fila por risco: só leitura, nenhum sinal esconde anúncio sozinho.
+  const anuncios = estoque.data ?? [];
+  const denunciasPorAnuncio = new Map<string, number>();
+  for (const d of denuncias.data ?? []) denunciasPorAnuncio.set(d.anuncio_id, (denunciasPorAnuncio.get(d.anuncio_id) ?? 0) + 1);
+  const porCidade = new Map<string, number>();
+  for (const a of anuncios) porCidade.set(a.cidade, (porCidade.get(a.cidade) ?? 0) + 1);
+  const comFipe = anuncios.filter((a) => a.fipe_valor).length;
+  const filaRisco = anuncios
+    .map((a) => ({ a, lista: sinais({ ...a, fotos: a.fotos_anuncio, denuncias_abertas: denunciasPorAnuncio.get(a.id) ?? 0 }, anuncios.map((x) => ({ ...x, fotos: x.fotos_anuncio }))) }))
+    .filter((x) => x.lista.length)
+    .sort((x, y) => y.lista.reduce((s, z) => s + z.peso, 0) - x.lista.reduce((s, z) => s + z.peso, 0))
+    .slice(0, 20);
   const porVendedor = new Map<string, { total: number; falhas: number }>();
   for (const e of abuso.data ?? []) {
     const x = porVendedor.get(e.vendedor_id) ?? { total: 0, falhas: 0 };
@@ -27,6 +41,23 @@ export default async function Admin() {
   return (
     <div className="space-y-4">
       <h1>Moderação</h1>
+      <section className="card space-y-3">
+        <h2>San no DF hoje</h2>
+        <p className="text-sm">{anuncios.length} anúncios ativos · {comFipe} com preço comparado à FIPE · {ativos.data?.length ?? 0} vendedores aprovados · {denuncias.data?.length ?? 0} denúncias abertas</p>
+        <p className="flex flex-wrap gap-1.5">{[...porCidade.entries()].sort((a, b) => b[1] - a[1]).map(([cidade, n]) => <span key={cidade} className="selo">{cidade}: {n}</span>)}</p>
+        <p className="text-xs text-suave">Sem fonte ainda (não inventamos): visitas comparecidas, recuperados pelo cérebro e CTR da listagem — entram quando houver registro.</p>
+      </section>
+      <section className="card space-y-3">
+        <h2>Fila por risco ({filaRisco.length})</h2>
+        <p className="text-sm text-suave">Sinal ordena a fila para revisão humana; nada é escondido automaticamente por esta lista.</p>
+        {filaRisco.map(({ a, lista }) => (
+          <div key={a.id} className="rounded-2xl bg-fundo p-3">
+            <p className="font-medium"><Link className="underline" href={`/anuncio/${a.id}`}>{a.marca} {a.modelo} {a.ano}</Link> · {dinheiro(a.preco)} · {a.cidade}</p>
+            <p className="text-sm">{lista.map((x) => x.texto).join(" · ")}</p>
+          </div>
+        ))}
+        {!filaRisco.length && <p className="text-suave">Nenhum sinal de risco nos anúncios ativos.</p>}
+      </section>
       <section className="card space-y-3">
         <h2>Verificações pendentes ({fila.data?.length ?? 0})</h2>
         {fila.data?.map((v) => {

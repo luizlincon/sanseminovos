@@ -8,7 +8,7 @@ export const PRAZOS = [12, 24, 36, 48, 60];
 
 export function simularCompra(preco: number, entrada: number, taxaMes: number) {
   const financiado = Math.max(preco - Math.max(entrada, 0), 0);
-  return { financiado, prazos: PRAZOS.map((n) => ({ meses: n, parcela: parcela(financiado, taxaMes, n), total: parcela(financiado, taxaMes, n) * n })) };
+  return { financiado, prazos: PRAZOS.map((n) => ({ meses: n, parcela: parcela(financiado, taxaMes, n), total: parcela(financiado, taxaMes, n) * n, totalComEntrada: Math.max(entrada, 0) + parcela(financiado, taxaMes, n) * n })) };
 }
 
 /** Refinanciamento: o banco empresta uma parte do valor do carro; o que ainda se deve é quitado primeiro. */

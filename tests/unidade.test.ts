@@ -205,3 +205,30 @@ describe("cérebro: intenção, risco e matching", () => {
     expect(r[0].motivos.join(" ")).toContain("mesmo modelo");
   });
 });
+
+import { qualidade } from "../src/lib/qualidade";
+import { sinais } from "../src/lib/sinais";
+describe("qualidade e sinais do anúncio", () => {
+  const completo = { tipo: "carro", preco: 70000, ano: 2022, km: 40000, versao: "LT", cidade: "Gama", cambio: "manual", combustivel: "flex", descricao: "Único dono, revisões em concessionária, IPVA pago, pneus novos e chave reserva. ".repeat(2), ficha: { cor: "Prata", carroceria: "Hatch", itens: ["Ar-condicionado", "Freios ABS"], extras: ["IPVA pago", "Único dono"] }, fipe_valor: 75000, total_fotos: 10 };
+  it("anúncio completo é excelente e pelado é incompleto com ação", () => {
+    expect(qualidade(completo).faixa).toBe("excelente");
+    const pelado = qualidade({ ...completo, total_fotos: 1, descricao: "", ficha: {}, fipe_valor: null, versao: "" });
+    expect(pelado.faixa).toBe("incompleto");
+    expect(pelado.acoes[0]).toContain("fotos");
+  });
+  it("sinal de preço irreal, duplicado e texto de pressão só ordena fila", () => {
+    const a = { id: "1", vendedor_id: "v", marca: "Chevrolet", modelo: "Onix", ano: 2022, km: 40000, preco: 30000, fipe_valor: 75000, descricao: "Urgente, pague o sinal no Pix", fotos: [{ hash: "h1" }] };
+    const dup = { ...a, id: "2" };
+    const lista = sinais(a, [a, dup], agora).map((x) => x.texto).join(" ");
+    expect(lista).toContain("abaixo da FIPE");
+    expect(lista).toContain("duplicado");
+    expect(lista).toContain("Pix");
+    expect(sinais({ ...completo, id: "9", vendedor_id: "x", descricao: "Carro revisado" }, [], agora)).toEqual([]);
+  });
+  it("dica de poucas visitas respeita o período e ficha recusa fracionário", () => {
+    const bom = { id: "a", nome: "x", status: "ativo", preco: 50000, fipe_valor: 50000, descricao: 200, total_fotos: 8, visitas: 2, pessoas: 2, fotos: 1, whatsapp: 1, tempo: 40, contatos: 1 };
+    expect(dicas(bom, 1).join(" ")).not.toContain("Poucas visitas");
+    expect(dicas(bom, 30).join(" ")).toContain("Poucas visitas");
+    expect(lerFicha({ portas: 2.5, final_placa: 3.7 })).toEqual({});
+  });
+});
