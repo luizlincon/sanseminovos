@@ -25,8 +25,10 @@ export default async function Admin() {
   const porCidade = new Map<string, number>();
   for (const a of anuncios) porCidade.set(a.cidade, (porCidade.get(a.cidade) ?? 0) + 1);
   const comFipe = anuncios.filter((a) => a.fipe_valor).length;
+  if (estoque.error) throw new Error("Não foi possível ler os anúncios para a fila de risco");
+  const todosSinais = anuncios.map((x) => ({ ...x, fotos: x.fotos_anuncio }));
   const filaRisco = anuncios
-    .map((a) => ({ a, lista: sinais({ ...a, fotos: a.fotos_anuncio, denuncias_abertas: denunciasPorAnuncio.get(a.id) ?? 0 }, anuncios.map((x) => ({ ...x, fotos: x.fotos_anuncio }))) }))
+    .map((a) => ({ a, lista: sinais({ ...a, fotos: a.fotos_anuncio, denuncias_abertas: denunciasPorAnuncio.get(a.id) ?? 0 }, todosSinais) }))
     .filter((x) => x.lista.length)
     .sort((x, y) => y.lista.reduce((s, z) => s + z.peso, 0) - x.lista.reduce((s, z) => s + z.peso, 0))
     .slice(0, 20);
@@ -43,7 +45,7 @@ export default async function Admin() {
       <h1>Moderação</h1>
       <section className="card space-y-3">
         <h2>San no DF hoje</h2>
-        <p className="text-sm">{anuncios.length} anúncios ativos · {comFipe} com preço comparado à FIPE · {ativos.data?.length ?? 0} vendedores aprovados · {denuncias.data?.length ?? 0} denúncias abertas</p>
+        <p className="text-sm">{anuncios.length}{anuncios.length >= 1000 ? "+" : ""} anúncios ativos · {comFipe} com preço comparado à FIPE · {ativos.data?.length ?? 0} vendedores aprovados · {denuncias.data?.length ?? 0} denúncias abertas</p>
         <p className="flex flex-wrap gap-1.5">{[...porCidade.entries()].sort((a, b) => b[1] - a[1]).map(([cidade, n]) => <span key={cidade} className="selo">{cidade}: {n}</span>)}</p>
         <p className="text-xs text-suave">Sem fonte ainda (não inventamos): visitas comparecidas, recuperados pelo cérebro e CTR da listagem — entram quando houver registro.</p>
       </section>

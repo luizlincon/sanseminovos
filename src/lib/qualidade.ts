@@ -25,7 +25,7 @@ export function qualidade(a: AnuncioQualidade): Qualidade {
     desc.length < 120 ? "Descreva revisões, pneus, IPVA, dono anterior e o que já foi trocado." : undefined);
   const f = lerFicha(a.ficha);
   const campos = [a.cambio, a.combustivel, f.cor, f.carroceria, f.motor, f.final_placa].filter((v) => v != null && v !== "").length;
-  nota += add("ficha técnica", campos * 2 + Math.min(8, (f.itens?.length ?? 0)) + Math.min(5, (f.extras?.length ?? 0) * 1.5), 25,
+  nota += add("ficha técnica", Math.min(25, campos * 2 + Math.min(8, (f.itens?.length ?? 0)) + Math.min(5, (f.extras?.length ?? 0) * 1.5)), 25,
     campos < 5 ? "Complete a ficha: câmbio, combustível, cor, opcionais e situação (IPVA, troca, dono)." : undefined);
   const fipe = Number(a.fipe_valor ?? 0), preco = Number(a.preco);
   let precoPts = 8, precoAcao: string | undefined = "Consulte a FIPE do veículo para o comprador comparar o preço.";

@@ -66,7 +66,7 @@ export default function Simulador({ valorInicial, taxa, bancos }: { valorInicial
             {prazos.map((p) => (
               <li key={p.meses} className="flex flex-wrap items-center justify-between gap-x-3 rounded-2xl border border-linha px-4 py-3">
                 <span><strong>{p.meses}x</strong> de <strong>{dinheiro(Math.round(p.parcela))}</strong></span>
-                <span className="text-sm text-suave">total {dinheiro(Math.round(p.total))}</span>
+                <span className="text-sm text-suave">total {dinheiro(Math.round(modo === "comprar" ? p.totalComEntrada : p.total))}{modo === "comprar" ? " com a entrada" : ""}</span>
               </li>
             ))}
           </ul>

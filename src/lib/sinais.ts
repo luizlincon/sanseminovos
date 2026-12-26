@@ -30,7 +30,7 @@ export function sinais(a: AnuncioSinal, todos: AnuncioSinal[] = [], agora = Date
     out.push({ texto: "foto repetida em outro anúncio", peso: 35 });
 
   const desc = norm(a.descricao ?? "");
-  if (/(?:\+?55\s*)?(?:\(?\d{2}\)?\s*)?9?\d{4}[- ]?\d{4}/.test(a.descricao ?? "") || /https?:|www\.|\.com\.br/.test(desc))
+  if (/(?:\+?55\s*)?\(?\d{2}\)?\s*9\d{4}[- ]?\d{4}\b/.test(a.descricao ?? "") || /https?:|www\.|\.com\.br/.test(desc))
     out.push({ texto: "telefone ou link dentro da descrição", peso: 15 });
   if (/\b(pix|sinal|urgente|ultima unidade|so hoje)\b/.test(desc))
     out.push({ texto: "texto com pressão para pagar (Pix/sinal/urgente)", peso: 15 });

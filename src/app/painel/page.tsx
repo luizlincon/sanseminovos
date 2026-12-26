@@ -35,7 +35,7 @@ export default async function Hoje() {
       tarefas: c.tarefas_lembretes.filter((t) => t.status === "aberta"),
       chatPendente: chatPendente(c.conversas), visitas: c.visitas, interacoes: c.interacoes,
     }),
-  })).filter((x) => x.s && x.s.pontos > 5);
+  })).filter((x) => x.s?.acionavel);
   const totalChamar = fazer.length;
   const topChamar = [...fazer].sort((a, b) => b.s!.pontos - a.s!.pontos).slice(0, 8);
   const aberto = clientes?.filter((c) => c.etapa !== "fechado" && c.etapa !== "perdido") ?? [];

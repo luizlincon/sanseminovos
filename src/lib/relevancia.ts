@@ -86,11 +86,13 @@ export function ordenarRelevancia<T extends AnuncioRelevancia>(itens: T[], ctx: 
     .map((a) => ({ ...a, relevancia: pontuar(a, ctx) }))
     .sort((x, y) => y.relevancia.nota - x.relevancia.nota || String(y.publicado_em ?? "").localeCompare(String(x.publicado_em ?? "")) || x.id.localeCompare(y.id))
     .map((a) => {
-      const chave = `${a.vendedor_id ?? a.vendedores?.slug ?? ""}|${norm(a.marca)}|${norm(a.modelo)}|${a.ano}`;
+      const dono = a.vendedor_id ?? a.vendedores?.slug ?? "";
+      if (!dono) return a;
+      const chave = `${dono}|${norm(a.marca)}|${norm(a.modelo)}|${a.ano}`;
       const n = vistos.get(chave) ?? 0;
       vistos.set(chave, n + 1);
       if (n === 0) return a;
-      return { ...a, relevancia: { nota: Math.max(0, a.relevancia.nota - 25 * n), motivos: a.relevancia.motivos } };
+      return { ...a, relevancia: { nota: Math.max(0, a.relevancia.nota - 25 * n), motivos: [...a.relevancia.motivos, "anúncio parecido da mesma loja acima"] } };
     })
     .sort((x, y) => y.relevancia.nota - x.relevancia.nota || x.id.localeCompare(y.id));
 }

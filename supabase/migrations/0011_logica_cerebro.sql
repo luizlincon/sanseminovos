@@ -4,6 +4,18 @@
 -- 1) Desligar alerta cancela o push que já estava na fila (antes falhava em silêncio:
 --    o grant só permitia update de lida_em). A policy "marcar" já limita às próprias linhas.
 grant update (push_enviado_em) on public.alertas to authenticated;
+-- mas só a transição null -> agora (cancelar fila); rearmar push é proibido
+create or replace function private.alertas_sem_rearme() returns trigger
+language plpgsql security definer set search_path = '' as $$
+begin
+  if current_user <> 'service_role' and old.push_enviado_em is not null
+     and new.push_enviado_em is distinct from old.push_enviado_em then
+    raise exception 'Alerta já processado não pode ser rearmado';
+  end if;
+  return new;
+end $$;
+create trigger alertas_sem_rearme before update on public.alertas
+  for each row execute function private.alertas_sem_rearme();
 
 -- 2) Preço irreal: referência do admin OU FIPE consultada mandam para revisão;
 --    corrigiu o preço para a faixa segura, sai da revisão sem esperar o admin.
@@ -45,11 +57,17 @@ begin
   select valor into pct from public.configuracoes where chave='alerta_preco_percentual';
   suspeito := (ref is not null and new.preco < ref * (1 - coalesce(pct,40)/100))
            or (new.fipe_valor is not null and new.fipe_valor > 0 and new.preco < new.fipe_valor * 0.6);
-  if suspeito then
-    new.em_revisao := true;
-  elsif tg_op = 'UPDATE' and old.em_revisao and new.preco <> old.preco then
-    -- corrigiu o preço para fora da faixa suspeita: volta a aparecer
-    new.em_revisao := false;
+  -- só reavalia quando algo relevante muda; update de visualizações/FIPE não re-esconde
+  -- anúncio liberado, e liberação explícita (admin/serviço: vendedor não tem grant
+  -- em em_revisao) é respeitada.
+  if tg_op = 'INSERT' then
+    if suspeito then new.em_revisao := true; end if;
+  elsif old.em_revisao and not new.em_revisao then
+    null; -- liberação explícita da moderação
+  elsif new.preco <> old.preco or new.marca <> old.marca or new.modelo <> old.modelo
+     or new.ano <> old.ano or new.fipe_valor is distinct from old.fipe_valor
+     or (new.status = 'ativo' and old.status = 'rascunho') then
+    new.em_revisao := suspeito;
   end if;
   return new;
 end $$;
@@ -63,7 +81,7 @@ create or replace function public.registrar_desfecho_visita(p_id uuid, p_desfech
 returns void language plpgsql security definer set search_path = '' as $$
 declare v public.visitas;
 begin
-  if p_desfecho not in ('compareceu','faltou') then raise exception 'Desfecho inválido'; end if;
+  if p_desfecho is null or p_desfecho not in ('compareceu','faltou') then raise exception 'Desfecho inválido'; end if;
   select * into v from public.visitas where id = p_id for update;
   if v.id is null or v.vendedor_id not in (select private.meus_vendedores()) then
     raise exception 'Visita não encontrada';
@@ -77,9 +95,14 @@ begin
   end if;
   if v.cliente_id is not null then
     insert into public.interacoes (vendedor_id, cliente_id, tipo, resumo, autor)
-    values (v.vendedor_id, v.cliente_id, 'visita',
+    values (v.vendedor_id, v.cliente_id, p_desfecho,
       case when p_desfecho = 'compareceu' then 'Compareceu à visita: ' else 'Faltou à visita: ' end || v.veiculo, auth.uid());
   end if;
 end $$;
 revoke all on function public.registrar_desfecho_visita(uuid, text) from public, anon;
 grant execute on function public.registrar_desfecho_visita(uuid, text) to authenticated;
+
+-- desfecho de visita é fato do cliente, não contato do vendedor
+alter table public.interacoes drop constraint if exists interacoes_tipo_check;
+alter table public.interacoes add constraint interacoes_tipo_check
+  check (tipo in ('ligacao','whatsapp_enviado','whatsapp_recebido','visita','compareceu','faltou','proposta','anotacao','lead'));

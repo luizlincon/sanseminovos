@@ -28,15 +28,16 @@ export default async function Ficha({ params }: { params: Promise<{ id: string }
   ]);
   const { data: conexao } = await sb.from("whatsapp_instancias").select("status").eq("vendedor_id", vendedor.id).maybeSingle();
   const agora = new Date().getTime();
-  const [{ data: estoque }, { data: chats }] = await Promise.all([
+  const [{ data: estoque }, { data: chats }, { data: visitasCliente }] = await Promise.all([
     sb.from("anuncios").select("id, marca, modelo, ano, preco, tipo").eq("vendedor_id", vendedor.id).eq("status", "ativo").limit(500),
     sb.from("conversas").select("id, ultima_de_vendedor, ultima_em, lida_vendedor_em").eq("cliente_id", id).order("ultima_em", { ascending: false }),
+    sb.from("visitas").select("status, quando").eq("cliente_id", id),
   ]);
   const sugestao = sugerir(c, {
     agora,
     ultimoContato: ultimoContato(inter.data ?? [], chats ?? []),
     tarefas: tarefas.data ?? [],
-    chatPendente: chatPendente(chats ?? []), interacoes: inter.data ?? [],
+    chatPendente: chatPendente(chats ?? []), interacoes: inter.data ?? [], visitas: visitasCliente ?? [],
   });
   const linha = [
     ...(inter.data ?? []).map((i) => ({ k: i.id as string, quando: i.criado_em, titulo: INTERACOES[i.tipo], texto: i.resumo })),

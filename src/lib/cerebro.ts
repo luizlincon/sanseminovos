@@ -11,7 +11,7 @@ export type Contexto = {
   chatPendente?: boolean; visitas?: VisitaCerebro[]; interacoes?: { tipo: string; criado_em: string }[];
 };
 export type Carro = { id: string; marca: string; modelo: string; ano: number; preco: number | string; tipo?: string };
-export type Sugestao = { acao: string; motivo: string; pontos: number; mensagem: string; temperatura: "quente" | "morno" | "frio"; risco?: string | null; score?: number };
+export type Sugestao = { acao: string; motivo: string; pontos: number; mensagem: string; temperatura: "quente" | "morno" | "frio"; risco?: string | null; score?: number; acionavel?: boolean };
 export type Avaliacao = { score: number; temperatura: Sugestao["temperatura"]; motivos: { texto: string; pontos: number }[]; risco: string | null; paradoDias: number };
 
 const dias = (agora: number, d: string) => Math.floor((agora - Date.parse(d)) / 86_400_000);
@@ -22,7 +22,7 @@ export const LIMIAR_ESFRIAR: Record<string, number> = { novo: 1, conversando: 2,
 /** Último retorno REAL do vendedor: anotação interna e mensagem automática não contam. */
 export function ultimoContato(interacoes: { tipo: string; criado_em: string }[], chats: { ultima_de_vendedor: boolean; ultima_em: string; automatica?: boolean }[]) {
   return [
-    ...interacoes.filter((i) => !["lead", "whatsapp_recebido", "anotacao"].includes(i.tipo)).map((i) => i.criado_em),
+    ...interacoes.filter((i) => !["lead", "whatsapp_recebido", "anotacao", "visita", "compareceu", "faltou"].includes(i.tipo)).map((i) => i.criado_em),
     ...chats.filter((c) => c.ultima_de_vendedor && !c.automatica).map((c) => c.ultima_em),
   ].sort().at(-1);
 }
@@ -41,7 +41,7 @@ export function avaliar(c: ClienteCerebro, ctx: Contexto): Avaliacao {
   else if (ultimoCliente && parado <= 7) score += soma("cliente respondeu nesta semana", 10);
   const visitas = ctx.visitas ?? [];
   if (visitas.some((v) => v.status === "confirmada" && Date.parse(v.quando) > ctx.agora)) score += soma("visita confirmada marcada", 20);
-  if ((ctx.interacoes ?? []).some((i) => i.tipo === "visita" && dias(ctx.agora, i.criado_em) <= 3)) score += soma("visitou a loja há pouco", 15);
+  if ((ctx.interacoes ?? []).some((i) => (i.tipo === "visita" || i.tipo === "compareceu") && dias(ctx.agora, i.criado_em) <= 3)) score += soma("visitou a loja há pouco", 15);
   if ((ctx.interacoes ?? []).some((i) => i.tipo === "proposta")) score += soma("proposta registrada", 8);
   if (c.orcamento) score += soma("orçamento informado", 10);
   if (c.pagamento) score += soma("forma de pagamento definida", 5);
@@ -65,13 +65,13 @@ export function sugerir(c: ClienteCerebro, ctx: Contexto): Sugestao | null {
   const ultimoVendedor = contatos.sort().at(-1) ?? null;
   const semResposta = !!c.ultima_recebida_em && (!ultimoVendedor || c.ultima_recebida_em > ultimoVendedor);
   const podeMensagem = !c.opt_out_em && (!!c.consentimento_em || !!c.ultima_recebida_em);
-  const s = (acao: string, motivo: string, prioridade: number, mensagem: string): Sugestao => ({
-    acao, motivo, temperatura: av.temperatura, score: av.score, risco: av.risco,
+  const s = (acao: string, motivo: string, prioridade: number, mensagem: string, acionavel = true): Sugestao => ({
+    acao, motivo, temperatura: av.temperatura, score: av.score, risco: av.risco, acionavel,
     mensagem: podeMensagem ? mensagem : "",
     pontos: prioridade + Math.round(av.score / 5) + (av.risco?.startsWith("esfriando") ? 8 : 0),
   });
 
-  if (c.opt_out_em) return s("Só falar se ele procurar", "Pediu para não receber mensagens", 1, "");
+  if (c.opt_out_em) return s("Só falar se ele procurar", "Pediu para não receber mensagens", 1, "", false);
   if (ctx.chatPendente) return s("Responder no chat", "Mensagem do cliente esperando leitura", 100, "");
   if (semResposta) return s("Responder agora", "O cliente escreveu e ainda não teve retorno", 95, `Oi ${nome}, vi sua mensagem sobre ${carro}. `);
 
@@ -99,15 +99,16 @@ export function sugerir(c: ClienteCerebro, ctx: Contexto): Sugestao | null {
   if (futura && Date.parse(futura.vence_em) - ctx.agora <= 48 * 3600_000)
     return s(futura.titulo || "Cumprir o lembrete marcado", "Próximo passo já agendado", 40, "");
 
-  // Cadência de retomada com degrau e parada: D+2, D+5, D+10, depois arquivar/ligar.
-  if (av.paradoDias >= 2) {
+  // Cadência de retomada com degrau, cooldown desde a última tentativa e parada.
+  const desdeTentativa = ultimoVendedor ? dias(ctx.agora, ultimoVendedor) : 99;
+  if (av.paradoDias >= 2 && !futura && desdeTentativa >= 2) {
     const degrau = av.paradoDias >= 15 ? 4 : av.paradoDias >= 10 ? 3 : av.paradoDias >= 5 ? 2 : 1;
     if (degrau === 4) return s("Última tentativa ou arquivar", `${av.paradoDias} dias sem resposta: ligue ou marque como perdido com motivo`, 45, `Oi ${nome}, vou encerrar por aqui para não te incomodar. Se ainda procurar ${carro}, é só chamar.`);
     const textos = ["", `Oi ${nome}, ainda está procurando ${carro}?`, `Oi ${nome}, chegou opção nova parecida com ${carro}. Quer que eu te mande?`, `Oi ${nome}, consigo melhorar a condição de ${carro} esta semana. Vale uma conversa?`];
     return s("Retomar a conversa", `${av.paradoDias} dias sem resposta · tentativa ${degrau} de 3`, 50 + degrau * 3, textos[degrau]);
   }
   // Cliente aberto nunca fica invisível: sempre há um próximo passo datável.
-  return s("Agendar o próximo passo", futura ? "Lembrete distante: confirme se a data continua boa" : "Nenhum lembrete aberto", 30, "");
+  return s("Agendar o próximo passo", futura ? "Lembrete distante: confirme se a data continua boa" : "Nenhum lembrete aberto", 30, "", false);
 }
 
 export function camposFaltando(c: ClienteCerebro) {

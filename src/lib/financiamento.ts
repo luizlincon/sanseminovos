@@ -17,5 +17,5 @@ export function simularRefinanciamento(valorCarro: number, percentual: number, s
   const liberado = Math.max(credito - Math.max(saldoDevedor, 0), 0);
   // sem sobra não há operação a mostrar
   const base = liberado > 0 ? credito : 0;
-  return { credito, liberado, prazos: PRAZOS.map((n) => ({ meses: n, parcela: parcela(base, taxaMes, n), total: parcela(base, taxaMes, n) * n })) };
+  return { credito, liberado, prazos: PRAZOS.map((n) => ({ meses: n, parcela: parcela(base, taxaMes, n), total: parcela(base, taxaMes, n) * n, totalComEntrada: parcela(base, taxaMes, n) * n })) };
 }

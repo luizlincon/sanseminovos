@@ -232,3 +232,13 @@ describe("qualidade e sinais do anúncio", () => {
     expect(lerFicha({ portas: 2.5, final_placa: 3.7 })).toEqual({});
   });
 });
+
+import { fipeConfere } from "../src/lib/preco";
+describe("FIPE do mesmo veículo", () => {
+  it("aceita marca/modelo do anúncio e recusa outro modelo", () => {
+    expect(fipeConfere("Volkswagen", "Gol", "VW - VolksWagen Gol 1.0 Total Flex")).toBe(true);
+    expect(fipeConfere("Chevrolet", "Onix", "GM - Chevrolet Onix Hatch LT")).toBe(true);
+    expect(fipeConfere("Chevrolet", "Onix", "Toyota Corolla GLi")).toBe(false);
+    expect(fipeConfere("Toyota", "Corolla", "GM - Chevrolet Onix Hatch")).toBe(false);
+  });
+});

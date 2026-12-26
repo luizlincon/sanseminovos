@@ -5,7 +5,7 @@ import { dinheiro, waLink } from "@/lib/formato";
 const COR = { quente: "bg-marca text-white", morno: "bg-amber-100 text-amber-900", frio: "bg-fundo" };
 export const Temperatura = ({ t }: { t: Sugestao["temperatura"] }) => <span className={`selo ${COR[t]}`}>{t}</span>;
 
-export function Assistente({ s, faltando, carros, telefone }: { s: Sugestao | null; faltando: string[]; carros: Carro[]; telefone: string }) {
+export function Assistente({ s, faltando, carros, telefone }: { s: Sugestao | null; faltando: string[]; carros: (Carro & { motivos?: string[] })[]; telefone: string }) {
   return (
     <section className="card space-y-3 border-tinta/20" aria-label="Assistente">
       <h2 className="flex items-center justify-between gap-2">Próximo passo {s && <Temperatura t={s.temperatura} />}</h2>
@@ -20,7 +20,7 @@ export function Assistente({ s, faltando, carros, telefone }: { s: Sugestao | nu
       {carros.length > 0 && (
         <div className="space-y-1">
           <p className="text-sm font-medium">Do seu estoque que podem servir</p>
-          {carros.map((a) => <Link key={a.id} href={`/painel/anuncios/${a.id}`} className="flex min-h-11 items-center justify-between gap-2 rounded-2xl bg-fundo px-3 text-sm"><span>{a.marca} {a.modelo} {a.ano}</span><strong>{dinheiro(a.preco)}</strong></Link>)}
+          {carros.map((a) => <Link key={a.id} href={`/painel/anuncios/${a.id}`} className="flex min-h-11 items-center justify-between gap-2 rounded-2xl bg-fundo px-3 text-sm"><span>{a.marca} {a.modelo} {a.ano}{!!a.motivos?.length && <span className="block text-xs text-suave">{a.motivos.join(" · ")}</span>}</span><strong>{dinheiro(a.preco)}</strong></Link>)}
         </div>
       )}
     </section>

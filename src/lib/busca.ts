@@ -45,7 +45,7 @@ export async function buscar(f: Filtros, campos: string) {
     if (lojas?.length) ors.push(`vendedor_id.in.(${lojas.map((l) => l.id).join(",")})`);
     q = q.or(ors.join(","));
   }
-  const pagina = Math.min(Math.max(n(f.pagina) ?? 1, 1), 1000);
+  const pagina = Math.min(Math.max(Math.floor(n(f.pagina) ?? 1), 1), 1000);
   const inicio = (pagina - 1) * POR_PAGINA;
   const porDistancia = f.ordem === "distancia" && !!de;
   const porRelevancia = !f.ordem || f.ordem === "relevancia";
@@ -65,7 +65,12 @@ export async function buscar(f: Filtros, campos: string) {
     distancia: de ? distancia(de, [a.lat, a.lng]) * 111.2 : undefined,
   }));
   if (porDistancia) itens = itens.sort((a, b) => a.distancia! - b.distancia!).slice(inicio, inicio + POR_PAGINA);
-  if (porRelevancia) itens = ordenarRelevancia(itens as unknown as AnuncioRelevancia[], { agora: Date.now(), perto: !!de, q: f.q }).slice(inicio, inicio + POR_PAGINA) as unknown as typeof itens;
+  if (porRelevancia) {
+    const ordenados = ordenarRelevancia(itens as unknown as AnuncioRelevancia[], { agora: Date.now(), perto: !!de, q: f.q });
+    const ultimaPagina = Math.max(1, Math.ceil(ordenados.length / POR_PAGINA));
+    const paginaReal = Math.min(pagina, ultimaPagina);
+    itens = ordenados.slice((paginaReal - 1) * POR_PAGINA, paginaReal * POR_PAGINA) as unknown as typeof itens;
+  }
   const { data: m } = await sb.from("anuncios").select("marca").eq("status", "ativo").limit(1000);
   const marcas = [...new Set((m ?? []).map((x) => x.marca as string))].sort();
   const total = count ?? 0;
