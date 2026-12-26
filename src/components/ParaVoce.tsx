@@ -8,8 +8,8 @@ export default async function ParaVoce() {
   const p = lerPref((await cookies()).get(COOKIE)?.value);
   if (!p)
     return (
-      <section className="card mb-4 space-y-3 p-4">
-        <h2>Que veículo você está procurando?</h2>
+      <section className="card mb-3 space-y-2 p-3">
+        <h2 className="text-sm">Que veículo você está procurando?</h2>
         <div className="flex gap-2">
           <Link href="/procuro?tipo=carro" className="btn-2 flex-1">Carro</Link>
           <Link href="/procuro?tipo=moto" className="btn-2 flex-1">Moto</Link>

@@ -4,6 +4,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useRef } from "react";
 import { sair } from "@/app/acoes/conta";
 import { apagarAssinaturaPush } from "@/app/acoes/push";
+import Icone from "./Icone";
 
 export type Contadores = { hoje: number; clientes: number; chat: number; visitas: number };
 const ITENS: [string, string, keyof Contadores | null][] = [
@@ -70,18 +71,20 @@ export default function NavPainel({ loja, seloLoja, contadores }: { loja: string
       </aside>
 
       {/* celular: barra inferior do painel, por cima da barra geral */}
-      <nav aria-label="Painel do vendedor" data-nav-painel className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t border-linha bg-papel/95 pb-[env(safe-area-inset-bottom)] text-xs shadow-[0_-2px_14px_rgba(60,45,20,.14)] backdrop-blur lg:hidden">
-        {ITENS.slice(0, 4).map(([href, rotulo, chave]) => (
+      <nav aria-label="Painel do vendedor" data-nav-painel className="barra-inferior z-40 grid-cols-6 lg:hidden">
+        <Link href="/" className="barra-item"><Icone nome="inicio" />Início</Link>
+        {ITENS.slice(0, 4).map(([href, rotulo, chave], n) => (
           <Link key={href} href={href} aria-current={ativo(path, href) ? "page" : undefined}
-            className={`relative grid min-h-14 place-items-center font-bold ${ativo(path, href) ? "text-marca" : ""}`}>
+            className={`barra-item relative ${ativo(path, href) ? "barra-item-on" : ""}`}>
+            <Icone nome={(["hoje", "clientes", "anuncios", "chat"] as const)[n]} />
             {rotulo}
             {chave && contadores[chave] > 0 && (
-              <span className="absolute top-1 right-[18%] rounded-full bg-marca px-1.5 text-[11px] font-extrabold text-white">{contadores[chave]}</span>
+              <span className="absolute top-0 right-0 rounded-full bg-marca px-1.5 text-[10px] font-extrabold text-white">{contadores[chave]}</span>
             )}
           </Link>
         ))}
         <details ref={mais} className="relative">
-          <summary className="grid min-h-14 list-none place-items-center font-bold [&::-webkit-details-marker]:hidden">Mais</summary>
+          <summary className="barra-item list-none [&::-webkit-details-marker]:hidden"><Icone nome="mais" />Mais</summary>
           <div className="absolute right-2 bottom-16 grid w-56 gap-1 rounded-[22px] border border-linha bg-papel p-2 shadow-xl">
             <Link href="/painel/anuncios/novo" className="btn-1 w-full">+ Anunciar veículo</Link>
             <Link href="/painel/crm/novo" className="btn-2 w-full">+ Novo cliente</Link>

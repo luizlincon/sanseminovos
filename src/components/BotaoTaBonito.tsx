@@ -11,8 +11,8 @@ const FRASES = ["tá fino!", "tá chique!", "esse tá bonito!", "tá zero!", "ca
  * banco (otimista só até a resposta chegar). Visitante sem conta é convidado
  * a entrar: contador nunca é fingido.
  */
-export default function BotaoTaBonito({ id, total: totalInicial, ativo: ativoInicial, logado, nome, grande }: {
-  id: string; total: number; ativo: boolean; logado: boolean; nome: string; grande?: boolean;
+export default function BotaoTaBonito({ id, total: totalInicial, ativo: ativoInicial, logado, nome, grande, sobreFoto }: {
+  id: string; total: number; ativo: boolean; logado: boolean; nome: string; grande?: boolean; sobreFoto?: boolean;
 }) {
   const [ativo, setAtivo] = useState(ativoInicial);
   const [total, setTotal] = useState(totalInicial);
@@ -20,14 +20,16 @@ export default function BotaoTaBonito({ id, total: totalInicial, ativo: ativoIni
   const [erro, setErro] = useState("");
   const ocupado = useRef(false);
   const contador = total > 0 ? ` · ${total.toLocaleString("pt-BR")}` : "";
-  const classe = `relative inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full border px-3 text-[13px] whitespace-nowrap sm:text-sm font-bold transition active:scale-95 ${
+  const classe = sobreFoto
+    ? `inline-flex min-h-11 min-w-11 items-center justify-center gap-0.5 rounded-full px-2 text-xs font-extrabold shadow transition active:scale-95 ${ativo ? "bg-tinta text-white" : "bg-papel/95"}`
+    : `relative inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full border px-3 text-[13px] whitespace-nowrap sm:text-sm font-bold transition active:scale-95 ${
     ativo ? "border-tinta bg-tinta text-white" : "border-linha bg-papel hover:border-tinta/50"} ${grande ? "w-full px-5 text-[15px]" : ""}`;
 
   if (!logado) {
     return (
-      <Link href={`/entrar?volta=/anuncio/${id}`} className={classe}
+      <Link href={`/entrar?volta=/anuncio/${id}`} className={sobreFoto ? `${classe} absolute top-1.5 right-1.5` : classe} data-sobre-foto={sobreFoto || undefined}
         aria-label={`Entrar para dizer tá bonito em ${nome}`}>
-        <span aria-hidden>👌🏼</span> Tá bonito{contador}
+        <span aria-hidden>👌🏼</span>{sobreFoto ? (total > 0 ? total.toLocaleString("pt-BR") : "") : ` Tá bonito${contador}`}
       </Link>
     );
   }
@@ -59,11 +61,11 @@ export default function BotaoTaBonito({ id, total: totalInicial, ativo: ativoIni
   }
 
   return (
-    <span className={`relative inline-flex ${grande ? "w-full" : ""}`}>
-      <button type="button" onClick={alternar} aria-pressed={ativo} className={classe}
+    <span className={`inline-flex ${sobreFoto ? "absolute top-1.5 right-1.5" : "relative"} ${grande ? "w-full" : ""}`} data-sobre-foto={sobreFoto || undefined}>
+      <button type="button" onClick={alternar} aria-pressed={ativo} className={classe} data-sobre-foto={sobreFoto || undefined}
         aria-label={ativo ? `Desfazer tá bonito em ${nome}` : `Dizer tá bonito em ${nome}`}>
         <span aria-hidden className={ativo ? "ta-bonito-pop inline-block" : "inline-block"}>👌🏼</span>
-        Tá bonito{contador}
+        {sobreFoto ? (total > 0 ? total.toLocaleString("pt-BR") : "") : `Tá bonito${contador}`}
       </button>
       {reacao && (
         <span key={reacao.chave} aria-hidden className="pointer-events-none absolute inset-x-0 -top-2 z-10 flex justify-center">

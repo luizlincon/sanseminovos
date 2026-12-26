@@ -2,7 +2,9 @@ import type { Metadata, Viewport } from "next";
 import Link from "next/link";
 import { cookies } from "next/headers";
 import Aviso from "@/components/Aviso";
+import Icone from "@/components/Icone";
 import InstalarApp from "@/components/InstalarApp";
+import NavPrincipal from "@/components/NavPrincipal";
 import { MARCA, SITE, CIDADE_PADRAO } from "@/lib/marca";
 import "./globals.css";
 
@@ -26,29 +28,30 @@ export default async function Layout({ children }: { children: React.ReactNode }
       <body className="min-h-dvh pb-24 font-sans md:pb-0">
         <header className="sticky top-0 z-20 bg-tinta text-white shadow-[0_2px_14px_rgba(23,21,18,.25)]">
           <nav className="mx-auto flex min-h-14 max-w-7xl items-center justify-between gap-2 px-4 pt-[env(safe-area-inset-top)]">
-            <Link href="/" className="flex min-h-11 items-center" aria-label={MARCA}><img src="/logo-san-seminovos-branca.png" alt={MARCA} className="h-8 w-auto sm:h-9" /></Link>
-            <Link href="/favoritos" className="grid min-h-11 place-items-center px-2 text-sm font-medium md:hidden">Favoritos</Link>
+            <Link href="/" className="flex min-h-11 items-center" aria-label={MARCA}><img src="/logo-san-seminovos-branca.png" alt={MARCA} className="h-7 w-auto sm:h-9" /></Link>
+            <div className="flex items-center gap-1 md:hidden">
+              <span className="text-xs font-semibold text-white/80">Brasília, DF</span>
+              <Link href="/alertas" aria-label="Alertas" className="grid min-h-11 min-w-11 place-items-center"><Icone nome="alertas" /></Link>
+            </div>
             <div className="hidden items-center gap-1 text-sm md:flex">
+              <Link href="/" className="grid min-h-11 place-items-center px-2">Início</Link>
               <Link href="/comparar" className="grid min-h-11 place-items-center px-2">Comparar</Link>
               <Link href="/financiamento" className="grid min-h-11 place-items-center px-2">Financiamento</Link>
               <Link href="/mensagens" className="grid min-h-11 place-items-center px-2">Chat</Link>
               <Link href="/favoritos" className="grid min-h-11 place-items-center px-2">Favoritos</Link>
               <Link href="/alertas" className="grid min-h-11 place-items-center px-2">Alertas</Link>
-              <Link href="/painel" className="btn-1">Meu painel</Link>
+              <Link href="/painel" className="grid min-h-11 place-items-center px-2">Meu painel</Link>
+              <Link href="/painel/anuncios/novo" className="btn-1">Anunciar</Link>
             </div>
           </nav>
         </header>
         {aviso && <Aviso texto={String(aviso.texto)} tipo={aviso.tipo} />}
-        <main className="mx-auto w-full max-w-7xl px-3 py-5 sm:px-4 sm:py-6">{children}</main>
+        <main className="mx-auto w-full max-w-7xl px-3 py-3 sm:px-4 sm:py-6">{children}</main>
         <InstalarApp />
         <footer className="mx-auto max-w-7xl px-4 py-10 text-sm text-suave">
           <p>Nunca pague sinal sem ver o veículo e conferir a documentação. · <Link href="/privacidade" className="underline">Privacidade</Link></p>
         </footer>
-        <nav aria-label="Principal" className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-linha bg-papel/95 pb-[env(safe-area-inset-bottom)] text-xs shadow-[0_-2px_14px_rgba(60,45,20,.12)] backdrop-blur md:hidden">
-          {[["/", "Buscar"], ["/comparar", "Comparar"], ["/financiamento", "Financiar"], ["/mensagens", "Chat"], ["/painel", "Painel"]].map(([h, t]) => (
-            <Link key={h} href={h} className="grid min-h-14 place-items-center font-semibold">{t}</Link>
-          ))}
-        </nav>
+        <NavPrincipal />
       </body>
     </html>
   );

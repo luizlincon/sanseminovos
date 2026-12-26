@@ -77,7 +77,7 @@ function inspecionar() {
       const [a, p] = caixas[i], [b, q] = caixas[j];
       if (a.contains(b) || b.contains(a)) continue;
       // botão posto de propósito sobre a foto do cartão (o texto continua conferido acima)
-      if (a.dataset.sobreFoto !== undefined || b.dataset.sobreFoto !== undefined) continue;
+      if (a.closest("[data-sobre-foto]") || b.closest("[data-sobre-foto]")) continue;
       if (Math.min(p.right, q.right) - Math.max(p.left, q.left) > 3 && Math.min(p.bottom, q.bottom) - Math.max(p.top, q.top) > 3) r.push(`controle sobre controle: ${nome(a)} x ${nome(b)}`);
     }
   // texto que não cabe no campo

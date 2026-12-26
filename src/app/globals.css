@@ -79,3 +79,17 @@
   body:has([data-nav-painel]) { padding-bottom: 6rem; }
   body:has([data-nav-painel]) nav[aria-label="Principal"] { display: none; }
 }
+
+/* barra inferior flutuante (celular) */
+@layer components {
+  .barra-inferior { @apply fixed inset-x-2 bottom-[calc(.375rem+env(safe-area-inset-bottom))] z-30 grid rounded-full border border-linha bg-papel/95 p-1 text-[11px] shadow-[0_8px_24px_rgba(60,45,20,.2)] backdrop-blur; }
+  .barra-item { @apply flex min-h-12 flex-col items-center justify-center gap-0.5 rounded-full font-semibold; }
+  .barra-item-on { @apply bg-fundo text-marca; }
+}
+
+/* categorias sobre o topo preto do celular */
+@media (max-width: 767px) {
+  .topo-busca .chip { border-color: rgb(255 255 255 / .4); background: transparent; color: #fff; }
+  .topo-busca .chip-on { border-color: var(--color-papel); background: var(--color-papel); color: var(--color-tinta); }
+  .topo-busca input { color: var(--color-tinta); }
+}

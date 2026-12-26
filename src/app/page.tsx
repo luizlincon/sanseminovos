@@ -2,6 +2,7 @@ import Link from "next/link";
 import CardAnuncio, { CAMPOS_CARD, abaixoFipe, capa, selo, type Card } from "@/components/CardAnuncio";
 import BotaoComparar from "@/components/BotaoComparar";
 import BotaoTaBonito from "@/components/BotaoTaBonito";
+import Icone from "@/components/Icone";
 import PertoDeMim from "@/components/PertoDeMim";
 import ParaVoce from "@/components/ParaVoce";
 import { buscar, ORDENS, RAIOS, type Filtros } from "@/lib/busca";
@@ -73,19 +74,19 @@ export default async function Busca({ searchParams }: { searchParams: Promise<Fi
   const fraseDestaque = destaque?.descricao?.split("\n").map((l) => l.trim()).find(Boolean)?.slice(0, 140);
   return (
     <>
-      {/* topo preto limpo, sem forma decorativa: identidade é tipografia e foto real */}
-      <section className="rounded-[26px] bg-tinta px-5 pt-7 pb-12 text-white sm:px-8 sm:pt-9">
+      {/* no celular o topo é só busca e categorias, colado no cabeçalho preto */}
+      <section className="hidden rounded-[26px] bg-tinta px-8 pt-9 pb-12 text-white md:block">
         <p className="text-xs font-bold tracking-[0.18em] text-white/70 uppercase">Brasília e entorno · ofertas de hoje</p>
-        <h1 className="mt-2 max-w-2xl text-[32px] leading-[1.05] sm:text-5xl">
+        <h1 className="mt-2 max-w-2xl text-5xl leading-[1.05]">
           Carro e moto de <span className="text-[#ff4d6a]">loja verificada</span> no DF.
         </h1>
-        <p className="mt-3 max-w-xl text-[15px] text-white/85 sm:text-base">
+        <p className="mt-3 max-w-xl text-base text-white/85">
           Preço comparado com a FIPE, km exato no anúncio e conversa direto no WhatsApp da loja. Sem sinal antes de ver o veículo.
         </p>
       </section>
-      <form action="/" className="sticky top-14 z-10 -mt-7 space-y-3 bg-fundo/90 px-1 pt-1 pb-2 backdrop-blur sm:px-3">
+      <form action="/" className="topo-busca -mx-3 -mt-3 space-y-2 rounded-b-3xl bg-tinta px-3 pt-1 pb-3 sm:-mx-4 sm:-mt-6 md:sticky md:top-14 md:z-10 md:-mt-7 md:mx-0 md:space-y-3 md:rounded-none md:bg-fundo/90 md:pt-1 md:pb-2 md:backdrop-blur">
         <div className="flex gap-1.5 rounded-full border border-linha bg-papel p-1.5 shadow-[0_8px_24px_rgba(60,45,20,.18)]">
-          <input name="q" defaultValue={f.q} placeholder="Onix, Corolla, moto até 30 mil…" aria-label="Buscar" className="min-h-11 min-w-0 flex-1 rounded-full bg-transparent px-4 text-base outline-none" />
+          <input name="q" defaultValue={f.q} placeholder="Carro ou moto" aria-label="Buscar" className="min-h-11 min-w-0 flex-1 rounded-full bg-transparent px-4 text-base outline-none" />
           <button className="btn-1 shrink-0 whitespace-nowrap">Buscar</button>
         </div>
         <div className="flex gap-2 overflow-x-auto pb-1">
@@ -99,13 +100,21 @@ export default async function Busca({ searchParams }: { searchParams: Promise<Fi
         </div>
       </form>
 
-      <div className="mt-4 grid items-start gap-5 lg:grid-cols-[260px_minmax(0,1fr)]">
+      <nav aria-label="Atalhos" className="mt-3 grid grid-cols-4 gap-2 md:hidden">
+        {([["/favoritos", "Favoritos", "favorito"], ["/comparar", "Comparar", "comparar"], ["/financiamento", "Financiar", "financiar"], ["/visitas", "Visitas", "visitas"]] as const).map(([h, t, i]) => (
+          <Link key={h} href={h} className="flex min-h-16 flex-col items-center justify-center gap-1 rounded-2xl border border-linha bg-papel text-xs font-semibold">
+            <Icone nome={i} className="h-6 w-6 text-marca" />{t}
+          </Link>
+        ))}
+      </nav>
+
+      <div id="explorar" className="mt-3 grid scroll-mt-16 items-start gap-5 md:mt-4 lg:grid-cols-[260px_minmax(0,1fr)]">
         <aside className="card sticky top-36 hidden lg:block" aria-label="Filtros">
           <h2 className="mb-3 text-lg">Filtrar ofertas</h2>
           {formularioFiltros("grid-cols-1")}
         </aside>
         <div className="min-w-0">
-          <details className="card mb-4 py-2 lg:hidden">
+          <details className="card mb-3 px-4 py-0 lg:hidden">
             <summary className="flex min-h-11 cursor-pointer items-center justify-between font-bold">
               Filtros e ordenação
               {ativos > 0 && <span className="selo bg-tinta text-white">{ativos} ativo{ativos > 1 ? "s" : ""}</span>}
@@ -132,7 +141,7 @@ export default async function Busca({ searchParams }: { searchParams: Promise<Fi
           </div>
 
           {destaque && (
-            <article className="card entra mb-5 overflow-hidden p-0">
+            <article className="card entra mb-5 hidden overflow-hidden p-0 sm:block">
               <div className="grid sm:grid-cols-2">
                 <Link href={`/anuncio/${destaque.id}`} className="relative block aspect-[4/3] bg-linha sm:aspect-auto sm:min-h-72">
                   {fotoDestaque
@@ -169,6 +178,8 @@ export default async function Busca({ searchParams }: { searchParams: Promise<Fi
 
           {grade.length ? (
             <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3 2xl:grid-cols-4">
+              {/* no celular a oferta da capa entra na grade, no mesmo formato das outras */}
+              {destaque && <div className="sm:hidden"><CardAnuncio a={destaque} logado={marcados.logado} /></div>}
               {grade.map((a) => <CardAnuncio key={a.id} a={a} distancia={a.distancia} logado={marcados.logado} />)}
             </div>
           ) : !destaque && (

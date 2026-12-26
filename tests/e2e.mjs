@@ -65,7 +65,7 @@ await passo("busca, filtros, contador e limpar", async () => {
   await comprador.goto(`${BASE}/?q=onix`);
   await ver(comprador, "1 oferta");
   await comprador.goto(`${BASE}/?q=${encodeURIComponent("),status.eq.rascunho")}`);
-  await ver(comprador, /oferta/);
+  await ver(comprador, /^[0-9]+ ofertas?/);
   await comprador.goto(`${BASE}/?marca=Fiat&cidade=Gama`);
   await ver(comprador, "1 oferta");
   await comprador.getByRole("link", { name: "limpar filtros" }).click();
