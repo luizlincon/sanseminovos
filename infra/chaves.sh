@@ -10,10 +10,19 @@ cd "$DIR"
 
 echo
 echo "1 de 2 - chave SECRETA do Supabase (Project Settings > API Keys > Secret keys, botão copiar)."
-read -rsp "Cole e aperte Enter (não aparece na tela): " SECRETA </dev/tty; echo
-SECRETA=$(printf %s "$SECRETA" | tr -d '[:space:]')
-codigo=$(curl -s -o /dev/null -w '%{http_code}' -H @<(printf 'apikey: %s\n' "$SECRETA") "https://$REF.supabase.co/auth/v1/admin/users?per_page=1")
-[ "$codigo" = 200 ] || { echo "O Supabase recusou essa chave (resposta $codigo). Rode de novo."; exit 1; }
+while :; do
+  read -rsp "Cole e aperte Enter (não aparece na tela): " SECRETA </dev/tty; echo
+  SECRETA=$(printf %s "$SECRETA" | sed 's/\x1b\[20[01]~//g' | tr -cd 'A-Za-z0-9._-')
+  case "$SECRETA" in
+    "") echo "Não chegou nada. Clique com o botão direito dentro do terminal para colar e aperte Enter."; continue ;;
+    sb_publishable_*) echo "Essa é a chave PÚBLICA. Copie a de baixo, em Secret keys (começa com sb_secret_)."; continue ;;
+    sb_secret_*|eyJ*) ;;
+    *) echo "Chegaram ${#SECRETA} caracteres que não são a chave (ela começa com sb_secret_). Copie de novo pelo ícone de copiar."; continue ;;
+  esac
+  codigo=$(curl -s -o /dev/null -w '%{http_code}' -H @<(printf 'apikey: %s\n' "$SECRETA") "https://$REF.supabase.co/auth/v1/admin/users?per_page=1")
+  [ "$codigo" = 200 ] && break
+  echo "O Supabase recusou essa chave (resposta $codigo, ${#SECRETA} caracteres). Copie de novo."
+done
 echo "Chave conferida."
 
 echo
