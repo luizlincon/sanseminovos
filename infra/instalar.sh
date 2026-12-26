@@ -9,6 +9,14 @@ POOLER=aws-2-us-east-1.pooler.supabase.com
 PUBLICA=sb_publishable_3nOKW0wD3rBF8OuvpSzMiA_2u8EwaqM # chave pública: vai para o navegador de qualquer visitante
 
 [ "$(id -u)" = 0 ] || { echo "Rode como root."; exit 1; }
+# Antes de mudar qualquer coisa: nada que já roda no servidor pode ser atropelado.
+if [ ! -d "$DIR/.git" ]; then
+  ocupadas=$(ss -ltnpH | awk '$4 ~ /:(80|443|3000|8089)$/ {print $4, $NF}')
+  if [ -n "$ocupadas" ]; then echo "Parei sem alterar nada. Portas já em uso:"; echo "$ocupadas"; exit 1; fi
+  if command -v docker >/dev/null && [ -n "$(docker ps -q)" ]; then
+    echo "Parei sem alterar nada. Já há contêineres rodando aqui:"; docker ps --format '  {{.Names}} ({{.Image}})'; exit 1
+  fi
+fi
 command -v git >/dev/null || { apt-get update -qq && apt-get install -y -qq git; }
 command -v docker >/dev/null || curl -fsSL https://get.docker.com | sh
 if [ -z "$(swapon --noheadings)" ]; then # a compilação precisa de folga de memória
