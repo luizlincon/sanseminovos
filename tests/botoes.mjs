@@ -440,7 +440,7 @@ await passo("ficha técnica e FIPE", async () => {
   await lojista.getByLabel("Potência (cv)").fill("116");
   await lojista.getByRole("checkbox", { name: "Câmera de ré" }).check();
   await botao(lojista, "Salvar ficha").click();
-  await ver(lojista, "Ficha técnica salva.");
+  await ver(lojista, "Ficha do veículo salva.");
   afirmar((await lojista.getByLabel("Potência (cv)").inputValue()) === "116", "potência não persistiu");
   await botao(lojista, "Buscar na tabela FIPE").click();
   const marca = lojista.getByLabel("Marca na FIPE");

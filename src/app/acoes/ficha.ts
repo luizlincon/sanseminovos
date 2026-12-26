@@ -2,7 +2,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import * as fipe from "@/lib/fipe";
-import { fichaSchema } from "@/lib/ficha";
+import { fichaDoFormulario } from "@/lib/ficha";
 import { conferir, exigirVendedor, voltar } from "@/lib/sessao";
 import { servico } from "@/lib/supabase/server";
 
@@ -15,9 +15,9 @@ async function meuAnuncio(id: string) {
 
 export async function salvarFicha(id: string, form: FormData) {
   const { sb } = await meuAnuncio(id);
-  const ficha = fichaSchema.parse({ ...Object.fromEntries(form), itens: form.getAll("itens").map(String) });
+  const ficha = fichaDoFormulario(form);
   await conferir(await sb.from("anuncios").update({ ficha }).eq("id", id), `/painel/anuncios/${id}`);
-  await voltar(`/painel/anuncios/${id}`, "Ficha técnica salva.");
+  await voltar(`/painel/anuncios/${id}`, "Ficha do veículo salva.");
 }
 
 export async function opcoesFipe(id: string, marca?: string, modelo?: string): Promise<{ opcoes?: fipe.Opcao[]; erro?: string }> {

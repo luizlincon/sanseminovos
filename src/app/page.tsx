@@ -6,6 +6,7 @@ import { buscar, ORDENS, RAIOS, type Filtros } from "@/lib/busca";
 import { NOMES_CIDADES } from "@/lib/cidades";
 import { CIDADE_PADRAO, MARCA } from "@/lib/marca";
 import type { Metadata } from "next";
+import Mascara from "@/components/Mascara";
 
 export async function generateMetadata({ searchParams }: { searchParams: Promise<Filtros> }): Promise<Metadata> {
   const f = await searchParams;
@@ -16,6 +17,7 @@ export async function generateMetadata({ searchParams }: { searchParams: Promise
 export default async function Busca({ searchParams }: { searchParams: Promise<Filtros> }) {
   const f = await searchParams;
   const { itens, total, pagina, paginas, marcas, raio } = await buscar(f, CAMPOS_CARD);
+  const ate30 = Number((f.ate ?? "").replace(/\D/g, "")) === 30000;
   const url = (mudancas: Partial<Filtros>) => {
     const q = new URLSearchParams();
     for (const [k, v] of Object.entries({ ...f, pagina: undefined, ...mudancas })) if (v) q.set(k, String(v));
@@ -33,7 +35,7 @@ export default async function Busca({ searchParams }: { searchParams: Promise<Fi
     </label>
   );
   const num = (nome: keyof Filtros, rotulo: string) => (
-    <label className="rotulo">{rotulo}<input name={nome} inputMode="numeric" defaultValue={f[nome]} className="campo" /></label>
+    <label className="rotulo">{rotulo}<Mascara tipo={nome === "de" || nome === "ate" ? "dinheiro" : nome === "km" ? "milhar" : "ano"} name={nome} defaultValue={f[nome]} /></label>
   );
   return (
     <>
@@ -47,7 +49,7 @@ export default async function Busca({ searchParams }: { searchParams: Promise<Fi
           {chip("Todos", limpo, "/")}
           {chip("Carros", f.tipo === "carro", url({ tipo: f.tipo === "carro" ? "" : "carro" }))}
           {chip("Motos", f.tipo === "moto", url({ tipo: f.tipo === "moto" ? "" : "moto" }))}
-          {chip("Até R$ 30 mil", f.ate === "30000", url({ ate: f.ate === "30000" ? "" : "30000" }))}
+          {chip("Até R$ 30 mil", ate30, url({ ate: ate30 ? "" : "30000" }))}
           {chip("Lojas oficiais", f.vendedor === "loja", url({ vendedor: f.vendedor === "loja" ? "" : "loja" }))}
           <PertoDeMim ativo={!!f.perto} params={new URLSearchParams(Object.entries(f).filter(([, v]) => v) as [string, string][]).toString()} />
           {chip("Favoritos", false, "/favoritos")}

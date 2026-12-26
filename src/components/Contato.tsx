@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
 import { registrarLead } from "@/app/acoes/publico";
+import Mascara from "@/components/Mascara";
 
 export default function Contato({ anuncio, link, consentimento }: { anuncio: string; link: string; consentimento: string }) {
   const [nome, setNome] = useState("");
@@ -18,7 +19,7 @@ export default function Contato({ anuncio, link, consentimento }: { anuncio: str
         <summary className="min-h-11 cursor-pointer text-sm font-medium">Quero que o vendedor me retorne</summary>
         <div className="space-y-3 pt-2">
           <label className="rotulo">Seu nome<input value={nome} onChange={(e) => setNome(e.target.value)} className="campo" autoComplete="name" /></label>
-          <label className="rotulo">Seu WhatsApp<input value={telefone} onChange={(e) => setTelefone(e.target.value)} className="campo" inputMode="tel" autoComplete="tel" /></label>
+          <label className="rotulo">Seu WhatsApp<Mascara tipo="telefone" value={telefone} onChange={(e) => setTelefone(e.target.value)} autoComplete="tel" /></label>
           <label className="flex min-h-11 items-center gap-3 text-sm"><input type="checkbox" checked={aceito} onChange={(e) => setAceito(e.target.checked)} className="size-5" />{consentimento}</label>
           <div className="flex flex-wrap gap-2">
             {(["testdrive", "simulacao"] as const).map((t) => (

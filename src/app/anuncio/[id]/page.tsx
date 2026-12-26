@@ -16,6 +16,7 @@ import Galeria from "@/components/Galeria";
 import { dinheiro, fotoUrl, km, waLink } from "@/lib/formato";
 import { usuario } from "@/lib/sessao";
 import { publico } from "@/lib/supabase/server";
+import Mascara from "@/components/Mascara";
 
 const ler = cache(async (id: string) => {
   if (!/^[0-9a-f-]{36}$/i.test(id)) return null;
@@ -45,6 +46,11 @@ export default async function Anuncio({ params }: P) {
   const fotos = [...a.fotos_anuncio].sort((x, y) => Number(y.capa) - Number(x.capa) || x.ordem - y.ordem).map((f) => fotoUrl(f.path));
   const v = a.vendedores;
   const dados = [["Ano", a.ano], ["Quilometragem", km(a.km)], ["Câmbio", { manual: "Manual", automatico: "Automático" }[a.cambio as "manual"] ?? "—"], ["Combustível", a.combustivel || "—"], ["Cidade", a.cidade]];
+  const f = lerFicha(a.ficha);
+  const moto = a.tipo === "moto";
+  dados.push(...([["Tipo de veículo", f.carroceria], ["Cor", f.cor], ["Portas", moto ? undefined : f.portas], ["Direção", f.direcao], ["Motor", f.motor],
+    ["Potência", f.potencia_cv && `${f.potencia_cv} cv`], ["Cilindrada", f.cilindrada && `${f.cilindrada} cc`], ["Final da placa", f.final_placa], ["Kit GNV", f.gnv]] as [string, string | number | undefined][])
+    .filter((x): x is [string, string | number] => x[1] !== undefined && x[1] !== ""));
   return (
     <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[1.6fr_1fr] lg:grid-rows-[auto_1fr]">
       <div className="min-w-0"><Rastro anuncio={a.id} /><Galeria fotos={fotos} titulo={titulo} /></div>
@@ -52,6 +58,9 @@ export default async function Anuncio({ params }: P) {
         <dl className="card grid grid-cols-2 gap-4 sm:grid-cols-3">
           {dados.map(([k, val]) => <div key={k}><dt className="text-sm text-suave">{k}</dt><dd className="font-medium first-letter:uppercase">{val}</dd></div>)}
         </dl>
+        {([["Opcionais", f.itens], ["Situação do veículo", f.extras]] as const).map(([titulo, lista]) => !!lista?.length && (
+          <section key={titulo} className="card"><h2>{titulo}</h2><ul className="mt-2 grid gap-2 sm:grid-cols-2">{lista.map((i) => <li key={i}>✓ {i}</li>)}</ul></section>
+        ))}
         {a.descricao && <section className="card"><h2>Descrição do veículo</h2><p className="mt-2 whitespace-pre-line">{a.descricao}</p></section>}
       </div>
       <aside className="space-y-4 lg:col-start-2 lg:row-span-2 lg:row-start-1">
@@ -67,10 +76,10 @@ export default async function Anuncio({ params }: P) {
             {user ? (
               <form action={iniciarChat.bind(null, a.id)} className="space-y-3 pt-3">
                 <label className="rotulo">Mensagem<textarea name="texto" required maxLength={1000} rows={3} defaultValue={`Olá! O ${titulo} ${a.ano} ainda está disponível?`} className="campo" /></label>
-                <label className="rotulo">Seu WhatsApp com DDD<input name="telefone" inputMode="tel" autoComplete="tel" defaultValue={telefone} required className="campo" /></label>
+                <label className="rotulo">Seu WhatsApp com DDD<Mascara tipo="telefone" name="telefone" autoComplete="tel" defaultValue={telefone} required /></label>
                 <div className="grid grid-cols-2 gap-2">
                   <label className="rotulo">Pagamento<select name="pagamento" className="campo"><option value="">A combinar</option><option value="avista">À vista</option><option value="financiado">Financiado</option><option value="troca">Com troca</option></select></label>
-                  <label className="rotulo">Orçamento (R$)<input name="orcamento" inputMode="decimal" className="campo" /></label>
+                  <label className="rotulo">Orçamento (R$)<Mascara tipo="dinheiro" name="orcamento" /></label>
                 </div>
                 <label className="rotulo">Carro na troca (se tiver)<input name="troca" maxLength={80} className="campo" /></label>
                 <label className="flex min-h-11 items-center gap-3 text-sm"><input type="checkbox" name="consentiu" className="size-5 shrink-0" />{TEXTO_CONSENTIMENTO}</label>

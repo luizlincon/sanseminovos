@@ -5,11 +5,23 @@ const URL_BCB = process.env.BCB_TAXAS_URL || "https://olinda.bcb.gov.br/olinda/s
 export type Taxa = { banco: string; mes: number; ano: number };
 export type Taxas = { inicio: string; fim: string; bancos: Taxa[]; mediana: number };
 
-export async function taxasVeiculos(): Promise<Taxas | null> {
+let guardado: { t: Taxas; em: number } | null = null;
+let buscando: Promise<Taxas | null> | null = null;
+
+/** Responde com o que já tem e atualiza por trás; na primeira vez espera no máximo 2,5 s. */
+export async function taxasVeiculos(espera = 2500): Promise<Taxas | null> {
+  if (!guardado || Date.now() - guardado.em > 6 * 3600_000) {
+    buscando ??= consultar().then((t) => { if (t) guardado = { t, em: Date.now() }; return t; }).finally(() => { buscando = null; });
+  }
+  if (guardado) return guardado.t;
+  return Promise.race([buscando!, new Promise<null>((ok) => setTimeout(ok, espera, null))]);
+}
+
+async function consultar(): Promise<Taxas | null> {
   try {
     const filtro = "Modalidade eq 'Aquisição de veículos - Prefixado' and Segmento eq 'PESSOA FÍSICA'";
     const url = `${URL_BCB}?$top=200&$format=json&$orderby=${encodeURIComponent("InicioPeriodo desc")}&$filter=${encodeURIComponent(filtro)}`;
-    const r = await fetch(url, { signal: AbortSignal.timeout(12_000), next: { revalidate: 43_200 } });
+    const r = await fetch(url, { signal: AbortSignal.timeout(30_000), next: { revalidate: 43_200 } });
     if (!r.ok) return null;
     const { value } = (await r.json()) as { value: { InicioPeriodo: string; FimPeriodo: string; InstituicaoFinanceira: string; TaxaJurosAoMes: number; TaxaJurosAoAno: number }[] };
     const ultimo = value[0]?.InicioPeriodo;

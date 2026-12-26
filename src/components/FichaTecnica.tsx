@@ -1,7 +1,8 @@
 import { salvarFicha } from "@/app/acoes/ficha";
 import Botao from "./Botao";
 import BuscarFipe from "./BuscarFipe";
-import { ITENS, lerFicha } from "@/lib/ficha";
+import CamposDetalhes from "./CamposDetalhes";
+import { lerFicha } from "@/lib/ficha";
 import { dinheiro } from "@/lib/formato";
 
 type A = { id: string; tipo: string; ficha: unknown; fipe_valor: number | null; fipe_modelo: string | null; fipe_mes: string | null };
@@ -19,18 +20,15 @@ export default function FichaTecnica({ a }: { a: A }) {
         <BuscarFipe anuncio={a.id} />
       </section>
       <form action={salvarFicha.bind(null, a.id)} className="card space-y-3">
-        <h2>Ficha técnica <span className="text-sm font-normal text-suave">(opcional)</span></h2>
+        <h2>Detalhes e ficha técnica <span className="text-sm font-normal text-suave">(opcional)</span></h2>
         <div className="grid grid-cols-2 gap-2">
           {campo("motor", "Motor", "text")}
           {campo("potencia_cv", "Potência (cv)")}
           {campo("consumo_cidade", "Km/l cidade")}
           {campo("consumo_estrada", "Km/l estrada")}
-          {a.tipo === "moto" ? campo("cilindrada", "Cilindrada (cc)") : <>{campo("porta_malas_l", "Porta-malas (L)")}{campo("portas", "Portas")}</>}
+          {a.tipo === "moto" ? campo("cilindrada", "Cilindrada (cc)") : campo("porta_malas_l", "Porta-malas (L)")}
         </div>
-        <fieldset>
-          <legend className="rotulo">Itens</legend>
-          <div className="grid sm:grid-cols-2">{ITENS.map((i) => <label key={i} className="flex min-h-11 items-center gap-2"><input type="checkbox" name="itens" value={i} defaultChecked={f.itens?.includes(i)} className="size-5 shrink-0" />{i}</label>)}</div>
-        </fieldset>
+        <CamposDetalhes tipo={a.tipo} f={f} />
         <Botao>Salvar ficha</Botao>
       </form>
     </>

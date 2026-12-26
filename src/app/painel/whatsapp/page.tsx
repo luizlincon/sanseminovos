@@ -4,6 +4,7 @@ import Parear from "@/components/Parear";
 import { SUGESTOES } from "@/lib/textos";
 import { dataHora } from "@/lib/formato";
 import { exigirVendedor } from "@/lib/sessao";
+import Mascara from "@/components/Mascara";
 
 const GATILHOS = [
   ["primeira_resposta", "Resposta automática a quem chamar (qualquer hora, 1 por dia)", ""],
@@ -46,7 +47,7 @@ export default async function WhatsApp() {
           <h2 className="col-span-full">Limites e horário (segunda a sábado)</h2>
           {num("limite_hora", "Máximo por hora", 1, 30)}{num("limite_dia", "Máximo por dia", 1, 150)}{num("intervalo_seg", "Segundos entre mensagens", 30, 3600)}
           {num("hora_inicio", "Começa às", 7, 20)}{num("hora_fim", "Termina às", 8, 21)}
-          <label className="rotulo">Seu WhatsApp para lembretes<input name="numero_lembrete" inputMode="tel" defaultValue={i.numero_lembrete ?? ""} className="campo" /></label>
+          <label className="rotulo">Seu WhatsApp para lembretes<Mascara tipo="telefone" name="numero_lembrete" defaultValue={i.numero_lembrete ?? ""} /></label>
           <div className="col-span-full"><Botao>Salvar</Botao></div>
         </form>
       )}

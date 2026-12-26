@@ -1,5 +1,6 @@
 import { ORIGENS, PAGAMENTOS, TEXTO_CONSENTIMENTO_BALCAO } from "@/lib/crm";
 import Botao from "./Botao";
+import Mascara from "@/components/Mascara";
 
 export type Cliente = Record<string, string | number | null>;
 
@@ -13,14 +14,14 @@ export default function FormCliente({ acao, c }: { acao: (f: FormData) => void; 
   return (
     <form action={acao} className="card space-y-3">
       {campo("nome", "Nome", { required: true, autoComplete: "off" })}
-      {campo("telefone", "WhatsApp com DDD", { required: true, inputMode: "tel" })}
+      <label className="rotulo">WhatsApp com DDD<Mascara tipo="telefone" name="telefone" required defaultValue={c?.telefone ?? ""} /></label>
       {campo("interesse", "Veículo de interesse", { placeholder: "Onix 2022" })}
-      {campo("orcamento", "Orçamento (R$)", { inputMode: "decimal" })}
+      <label className="rotulo">Orçamento (R$)<Mascara tipo="dinheiro" name="orcamento" defaultValue={c?.orcamento ?? ""} /></label>
       {sel("pagamento", "Pagamento", PAGAMENTOS)}
       {sel("origem", "Origem", ORIGENS)}
       <details><summary className="min-h-11 cursor-pointer text-sm font-medium">Troca, e-mail e cidade</summary>
         <div className="space-y-3">
-          {campo("troca_modelo", "Veículo na troca")}{campo("troca_ano", "Ano da troca", { inputMode: "numeric" })}{campo("troca_valor", "Valor pretendido na troca", { inputMode: "decimal" })}
+          {campo("troca_modelo", "Veículo na troca")}{campo("troca_ano", "Ano da troca", { inputMode: "numeric", maxLength: 4 })}<label className="rotulo">Valor pretendido na troca<Mascara tipo="dinheiro" name="troca_valor" defaultValue={c?.troca_valor ?? ""} /></label>
           {campo("email", "E-mail", { type: "email" })}{campo("cidade", "Cidade")}
         </div>
       </details>

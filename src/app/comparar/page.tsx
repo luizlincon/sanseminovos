@@ -9,6 +9,7 @@ import { numeroBR } from "@/lib/numero";
 import { semAcento } from "@/lib/busca";
 import { parecidos } from "@/lib/similares";
 import { publico } from "@/lib/supabase/server";
+import Mascara from "@/components/Mascara";
 
 export const metadata: Metadata = { title: "Comparar veículos", description: "Ficha técnica, preço e referência FIPE lado a lado." };
 
@@ -136,10 +137,10 @@ export default async function Comparar({ searchParams }: { searchParams: Promise
             {!atuais.length && <label className="rotulo col-span-2">Tipo<select name="tipo" defaultValue={tipo} className="campo"><option value="carro">Carros</option><option value="moto">Motos</option></select></label>}
             {atuais.length > 0 && <input type="hidden" name="tipo" value={tipo} />}
             <label className="rotulo col-span-2">Marca ou modelo<input name="q" defaultValue={f.q} className="campo" /></label>
-            <label className="rotulo">Preço de<input name="de" inputMode="numeric" defaultValue={f.de} className="campo" /></label>
-            <label className="rotulo">Até<input name="ate" inputMode="numeric" defaultValue={f.ate} className="campo" /></label>
-            <label className="rotulo">Ano mínimo<input name="ano" inputMode="numeric" defaultValue={f.ano} className="campo" /></label>
-            <label className="rotulo">Km máxima<input name="kmax" inputMode="numeric" defaultValue={f.kmax} className="campo" /></label>
+            <label className="rotulo">Preço de<Mascara tipo="dinheiro" name="de" defaultValue={f.de} /></label>
+            <label className="rotulo">Até<Mascara tipo="dinheiro" name="ate" defaultValue={f.ate} /></label>
+            <label className="rotulo">Ano mínimo<Mascara tipo="ano" name="ano" defaultValue={f.ano} /></label>
+            <label className="rotulo">Km máxima<Mascara tipo="milhar" name="kmax" defaultValue={f.kmax} /></label>
             <button className="btn-2 col-span-2">Filtrar opções</button>
           </form>
           </details>

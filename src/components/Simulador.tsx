@@ -3,10 +3,12 @@ import { useState } from "react";
 import { simularCompra, simularRefinanciamento } from "@/lib/financiamento";
 import { dinheiro } from "@/lib/formato";
 import { numeroBR } from "@/lib/numero";
+import Mascara from "@/components/Mascara";
+import { mascarar } from "@/lib/mascara";
 
 export default function Simulador({ valorInicial, taxa, bancos }: { valorInicial?: number; taxa?: number; bancos: { banco: string; mes: number }[] }) {
   const [modo, setModo] = useState<"comprar" | "refinanciar">("comprar");
-  const [valor, setValor] = useState(valorInicial ? String(valorInicial) : "");
+  const [valor, setValor] = useState(valorInicial ? mascarar("dinheiro", String(valorInicial)) : "");
   const [entrada, setEntrada] = useState("");
   const [saldo, setSaldo] = useState("");
   const [percentual, setPercentual] = useState("70");
@@ -18,8 +20,10 @@ export default function Simulador({ valorInicial, taxa, bancos }: { valorInicial
   const refin = simularRefinanciamento(v, numeroBR(percentual) ?? 0, numeroBR(saldo) ?? 0, taxaOk ? j : 0);
   const prazos = modo === "comprar" ? compra.prazos : refin.prazos;
   const pronto = v > 0 && taxaOk && prazos[0].parcela > 0;
-  const campo = (rotulo: string, valorAtual: string, mudar: (s: string) => void) => (
-    <label className="rotulo">{rotulo}<input value={valorAtual} onChange={(e) => mudar(e.target.value)} inputMode="decimal" maxLength={14} className="campo" /></label>
+  const campo = (rotulo: string, valorAtual: string, mudar: (s: string) => void, dinheiroBR = true) => (
+    <label className="rotulo">{rotulo}{dinheiroBR
+      ? <Mascara tipo="dinheiro" value={valorAtual} onChange={(e) => mudar(e.target.value)} />
+      : <input value={valorAtual} onChange={(e) => mudar(e.target.value)} inputMode="decimal" maxLength={6} className="campo" />}</label>
   );
   return (
     <section className="card space-y-4" aria-label="Simulador">
@@ -34,10 +38,10 @@ export default function Simulador({ valorInicial, taxa, bancos }: { valorInicial
         {modo === "comprar" ? campo("Entrada (R$) — vazio é sem entrada", entrada, setEntrada) : (
           <>
             {campo("Quanto ainda deve nele (R$)", saldo, setSaldo)}
-            {campo("Parte do valor que o banco empresta (%)", percentual, setPercentual)}
+            {campo("Parte do valor que o banco empresta (%)", percentual, setPercentual, false)}
           </>
         )}
-        {campo("Juros ao mês (%)", juros, setJuros)}
+        {campo("Juros ao mês (%)", juros, setJuros, false)}
       </div>
       {bancos.length > 0 && (
         <label className="rotulo">Usar a taxa de um banco

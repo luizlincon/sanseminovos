@@ -4,6 +4,7 @@ import { esquecerPreferencias, salvarPreferencias } from "@/app/acoes/preferenci
 import Botao from "@/components/Botao";
 import { COOKIE, lerPref } from "@/lib/preferencias";
 import { publico } from "@/lib/supabase/server";
+import Mascara from "@/components/Mascara";
 
 export const metadata = { title: "O que você procura?", robots: { index: false } };
 
@@ -22,9 +23,9 @@ export default async function Procuro({ searchParams }: { searchParams: Promise<
       <form action={salvarPreferencias} key={tipo} className="card space-y-3">
         <input type="hidden" name="tipo" value={tipo} />
         <div className="grid grid-cols-2 gap-2">
-          <label className="rotulo">Preço de (R$)<input name="preco_min" inputMode="numeric" defaultValue={atual?.preco_min} className="campo" /></label>
-          <label className="rotulo">Até (R$)<input name="preco_max" inputMode="numeric" defaultValue={atual?.preco_max} className="campo" /></label>
-          <label className="rotulo">Ano a partir de<input name="ano_min" inputMode="numeric" maxLength={4} defaultValue={atual?.ano_min} className="campo" /></label>
+          <label className="rotulo">Preço de (R$)<Mascara tipo="dinheiro" name="preco_min" defaultValue={atual?.preco_min} /></label>
+          <label className="rotulo">Até (R$)<Mascara tipo="dinheiro" name="preco_max" defaultValue={atual?.preco_max} /></label>
+          <label className="rotulo">Ano a partir de<Mascara tipo="ano" name="ano_min" defaultValue={atual?.ano_min} /></label>
           <label className="rotulo">Câmbio<select name="cambio" defaultValue={atual?.cambio ?? ""} className="campo"><option value="">Tanto faz</option><option value="manual">Manual</option><option value="automatico">Automático</option></select></label>
         </div>
         {marcas.length > 0 && (

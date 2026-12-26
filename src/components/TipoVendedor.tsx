@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import Mascara from "@/components/Mascara";
 
 export default function TipoVendedor() {
   const [tipo, setTipo] = useState("loja");
@@ -11,7 +12,7 @@ export default function TipoVendedor() {
           <label key={v} className={`chip cursor-pointer ${tipo === v ? "chip-on" : ""}`}><input type="radio" name="tipo" value={v} checked={tipo === v} onChange={() => setTipo(v)} className="sr-only" />{t}</label>
         ))}
       </fieldset>
-      <label className="rotulo">{loja ? "CNPJ" : "CPF (nunca é publicado)"}<input name="documento" inputMode="numeric" required className="campo" /></label>
+      <label className="rotulo">{loja ? "CNPJ" : "CPF (nunca é publicado)"}<Mascara key={loja ? "cnpj" : "cpf"} tipo="documento" name="documento" required /></label>
       {loja && (
         <>
           <label className="rotulo">Endereço<input name="endereco" required maxLength={200} className="campo" /></label>

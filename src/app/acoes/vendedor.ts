@@ -5,6 +5,7 @@ import { z } from "zod";
 import { NOMES_CIDADES } from "@/lib/cidades";
 import { cnpjValido, cpfValido, digitos } from "@/lib/documentos";
 import { arquivosDaFoto, hashArquivo, salvarImagem } from "@/lib/imagem";
+import { fichaDoFormulario } from "@/lib/ficha";
 import { numeroBR } from "@/lib/numero";
 import { conferir, exigirLogin, exigirVendedor, msgErro, voltar } from "@/lib/sessao";
 import { servico } from "@/lib/supabase/server";
@@ -60,7 +61,7 @@ export async function salvarAnuncio(id: string | null, form: FormData) {
   const dados = lat != null && lng != null ? { ...resto, lat, lng } : resto;
   const r = id
     ? await sb.from("anuncios").update(dados).eq("id", id).eq("vendedor_id", vendedor.id).select("id, em_revisao").single()
-    : await sb.from("anuncios").insert({ ...dados, vendedor_id: vendedor.id }).select("id, em_revisao").single();
+    : await sb.from("anuncios").insert({ ...dados, ficha: fichaDoFormulario(form), vendedor_id: vendedor.id }).select("id, em_revisao").single();
   await conferir(r, volta);
   await voltar(`/painel/anuncios/${r.data!.id}`, r.data!.em_revisao ? "Salvo. O preço está bem abaixo da referência e passará por revisão." : id ? "Anúncio salvo." : "Rascunho salvo. Agora envie as fotos.");
 }

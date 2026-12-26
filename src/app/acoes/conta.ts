@@ -1,7 +1,7 @@
 "use server";
 import { createHash } from "node:crypto";
-import { headers } from "next/headers";
 import { redirect } from "next/navigation";
+import { cookies, headers } from "next/headers";
 import { z } from "zod";
 import { exigirLogin, usuario, voltar } from "@/lib/sessao";
 import { SITE } from "@/lib/marca";
@@ -22,12 +22,26 @@ async function liberado(acao: string, max: number, segundos: number, extra = "")
   return !(await servico().rpc("limitar_acao", { p_chave: chave, p_max: max, p_segundos: segundos })).error;
 }
 
+const guardarEmail = async (email: string) => (await cookies()).set("confirmar", email, { maxAge: 3600, path: "/", httpOnly: true, sameSite: "lax", secure: SITE.startsWith("https") });
+
+export async function reenviarConfirmacao() {
+  const email = z.email().safeParse((await cookies()).get("confirmar")?.value);
+  if (!email.success) redirect("/entrar");
+  if (!(await liberado("reenvio", 3, 3600, email.data))) await voltar("/confirmar-email", "Já reenviamos algumas vezes. Aguarde uma hora.", "erro");
+  const { sb } = await usuario();
+  const { error } = await sb.auth.resend({ type: "signup", email: email.data!, options: { emailRedirectTo: `${SITE}/auth/callback` } });
+  await voltar("/confirmar-email", error ? "Não deu para reenviar agora. Aguarde um minuto e tente de novo." : "E-mail reenviado.", error ? "erro" : "ok");
+}
 export async function entrar(form: FormData) {
   const p = cred.safeParse(Object.fromEntries(form));
   if (!p.success) await voltar("/entrar", "Informe e-mail e senha com 8 caracteres ou mais.", "erro");
   if (!(await liberado("login", 10, 600, p.data!.email))) await voltar("/entrar", "Muitas tentativas. Aguarde 10 minutos.", "erro");
   const { sb } = await usuario();
   const { error } = await sb.auth.signInWithPassword({ email: p.data!.email, password: p.data!.senha });
+  if (error?.code === "email_not_confirmed") {
+    await guardarEmail(p.data!.email);
+    await voltar("/confirmar-email", "Você ainda não confirmou o e-mail. Clique no link que enviamos.", "erro");
+  }
   if (error) await voltar("/entrar", "E-mail ou senha incorretos.", "erro");
   redirect(destino(form.get("volta")));
 }
@@ -47,9 +61,13 @@ export async function cadastrar(form: FormData) {
   if (!(await liberado("cadastro", 5, 3600))) await voltar("/entrar", "Muitos cadastros deste aparelho. Tente mais tarde.", "erro");
   const { sb } = await usuario();
   const { data, error } = await sb.auth.signUp({ email: d.email, password: d.senha, options: { data: { nome: d.nome }, emailRedirectTo: `${SITE}/auth/callback` } });
+  if (error?.code === "over_email_send_rate_limit") await voltar("/entrar", "O envio de e-mails está no limite agora. Tente de novo em uma hora.", "erro");
   if (error) await voltar("/entrar", "Não foi possível criar a conta. Se já tem cadastro, entre ou recupere a senha.", "erro");
   if (data.user) await servico().from("usuarios").update({ telefone: `55${d.telefone}` }).eq("id", data.user.id);
-  if (!data.session) await voltar("/entrar", "Enviamos um link de confirmação para o seu e-mail.");
+  if (!data.session) {
+    await guardarEmail(d.email);
+    await voltar("/confirmar-email", "Conta criada. Agora confirme o seu e-mail para entrar.");
+  }
   redirect(destino(form.get("volta")));
 }
 export async function recuperar(form: FormData) {
