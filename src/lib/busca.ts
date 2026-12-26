@@ -64,7 +64,12 @@ export async function buscar(f: Filtros, campos: string) {
     // distância aproximada em km (graus * 111,2)
     distancia: de ? distancia(de, [a.lat, a.lng]) * 111.2 : undefined,
   }));
-  if (porDistancia) itens = itens.sort((a, b) => a.distancia! - b.distancia!).slice(inicio, inicio + POR_PAGINA);
+  let paginaReal = pagina;
+  if (porDistancia) {
+    const ordenados = itens.sort((a, b) => a.distancia! - b.distancia!);
+    paginaReal = Math.min(pagina, Math.max(1, Math.ceil(ordenados.length / POR_PAGINA)));
+    itens = ordenados.slice((paginaReal - 1) * POR_PAGINA, paginaReal * POR_PAGINA);
+  }
   if (porRelevancia) {
     // peso do "tá bonito" com decaimento (migration 0012); sem peso, vale 0
     const { data: pesos } = await sb.rpc("ta_bonito_pesos", { p_ids: itens.map((a) => a.id) });
@@ -72,12 +77,12 @@ export async function buscar(f: Filtros, campos: string) {
     itens = itens.map((a) => ({ ...a, ta_bonito_peso: pesoPorId.get(a.id) ?? 0 })) as typeof itens;
     const ordenados = ordenarRelevancia(itens as unknown as AnuncioRelevancia[], { agora: Date.now(), perto: !!de, q: f.q });
     const ultimaPagina = Math.max(1, Math.ceil(ordenados.length / POR_PAGINA));
-    const paginaReal = Math.min(pagina, ultimaPagina);
+    paginaReal = Math.min(pagina, ultimaPagina);
     itens = ordenados.slice((paginaReal - 1) * POR_PAGINA, paginaReal * POR_PAGINA) as unknown as typeof itens;
   }
-  const { data: m } = await sb.from("anuncios").select("marca").eq("status", "ativo").limit(1000);
+  const { data: m } = await sb.from("anuncios").select("marca").eq("status", "ativo").order("publicado_em", { ascending: false }).limit(1000);
   const marcas = [...new Set((m ?? []).map((x) => x.marca as string))].sort();
   const total = count ?? 0;
-  const alcancavel = porRelevancia ? Math.min(total, JANELA_RELEVANCIA) : total;
-  return { itens, total, pagina, paginas: Math.ceil(alcancavel / POR_PAGINA), marcas, raio: de ? raio : null, janelaCortada: porRelevancia && total > JANELA_RELEVANCIA };
+  const alcancavel = porRelevancia ? Math.min(total, JANELA_RELEVANCIA) : porDistancia ? Math.min(total, 1000) : total;
+  return { itens, total, pagina: paginaReal, paginas: Math.ceil(alcancavel / POR_PAGINA), marcas, raio: de ? raio : null, janelaCortada: (porRelevancia && total > JANELA_RELEVANCIA) || (porDistancia && total > 1000) };
 }

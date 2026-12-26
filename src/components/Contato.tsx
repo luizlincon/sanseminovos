@@ -23,13 +23,15 @@ export default function Contato({ anuncio, link, consentimento }: { anuncio: str
           <label className="flex min-h-11 items-center gap-3 text-sm"><input type="checkbox" checked={aceito} onChange={(e) => setAceito(e.target.checked)} className="size-5" />{consentimento}</label>
           <div className="flex flex-wrap gap-2">
             {(["testdrive", "simulacao"] as const).map((t) => (
-              <button key={t} type="button" className="btn-2" disabled={!completo || !!pedido}
-                onClick={async () => { await registrarLead({ ...dados, tipo: t }); setPedido(t); }}>
+              <button key={t} type="button" className="btn-2" disabled={!completo || (!!pedido && pedido !== "erro")}
+                onClick={async () => { const r = await registrarLead({ ...dados, tipo: t }); setPedido(r?.ok ? t : "erro"); }}>
                 {t === "testdrive" ? "Pedir test drive" : "Simular financiamento"}
               </button>
             ))}
           </div>
-          {pedido && <p role="status" className="text-sm text-emerald-700">Pedido enviado ao vendedor.</p>}
+          {pedido === "erro"
+            ? <p role="alert" className="text-sm font-medium text-marca">Não deu para enviar agora. Tente de novo ou chame no WhatsApp.</p>
+            : pedido && <p role="status" className="text-sm text-emerald-700">Pedido enviado ao vendedor.</p>}
           <p className="text-xs text-suave">Simulação é só um pedido de contato: não há aprovação nem promessa de crédito.</p>
         </div>
       </details>

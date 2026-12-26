@@ -20,7 +20,7 @@ export default function BotaoTaBonito({ id, total: totalInicial, ativo: ativoIni
   const [erro, setErro] = useState("");
   const ocupado = useRef(false);
   const contador = total > 0 ? ` · ${total.toLocaleString("pt-BR")}` : "";
-  const classe = `relative inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full border px-3.5 text-sm font-bold transition active:scale-95 ${
+  const classe = `relative inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full border px-3 text-[13px] whitespace-nowrap sm:text-sm font-bold transition active:scale-95 ${
     ativo ? "border-tinta bg-tinta text-white" : "border-linha bg-papel hover:border-tinta/50"} ${grande ? "w-full px-5 text-[15px]" : ""}`;
 
   if (!logado) {

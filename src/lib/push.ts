@@ -51,34 +51,40 @@ export async function enviarPushPendentes() {
     .select("id, user_id, anuncio_id, texto").is("push_enviado_em", null).gte("criado_em", desde)
     .order("criado_em").limit(100);
   for (const alerta of alertas ?? []) {
+    const { data: assinaturas } = await sb.from("push_assinaturas").select("*").eq("user_id", alerta.user_id);
+    if (!assinaturas?.length) continue; // sem assinatura ainda: a fila espera, não marca enviado
     const { data: reivindicado } = await sb.from("alertas")
       .update({ push_enviado_em: new Date().toISOString() })
       .eq("id", alerta.id).is("push_enviado_em", null).select("id");
     if (!reivindicado?.length) continue;
-    const { data: assinaturas } = await sb.from("push_assinaturas").select("*").eq("user_id", alerta.user_id);
-    enviados += await enviarPara(
-      (assinaturas ?? []) as Assinatura[], "San Seminovos", alerta.texto,
+    const n = await enviarPara(
+      assinaturas as Assinatura[], "San Seminovos", alerta.texto,
       alerta.anuncio_id ? `/anuncio/${alerta.anuncio_id}` : "/alertas", `alerta-${alerta.id}`,
     );
+    if (!n) await sb.from("alertas").update({ push_enviado_em: null }).eq("id", alerta.id);
+    enviados += n;
   }
   const { data: notas } = await sb.from("notificacoes")
     .select("id, vendedor_id, cliente_id, texto").is("push_enviado_em", null).is("lida_em", null).gte("criado_em", desde)
     .order("criado_em").limit(100);
   for (const nota of notas ?? []) {
-    const { data: reivindicado } = await sb.from("notificacoes")
-      .update({ push_enviado_em: new Date().toISOString() })
-      .eq("id", nota.id).is("push_enviado_em", null).select("id");
-    if (!reivindicado?.length) continue;
     const { data: membros } = await sb.from("membros_vendedor").select("user_id").eq("vendedor_id", nota.vendedor_id);
     const ids = (membros ?? []).map((m) => m.user_id);
     const { data: assinaturas } = ids.length
       ? await sb.from("push_assinaturas").select("*").in("user_id", ids)
       : { data: [] };
-    enviados += await enviarPara(
-      (assinaturas ?? []) as Assinatura[], "San Seminovos — sua loja",
+    if (!assinaturas?.length) continue;
+    const { data: reivindicado } = await sb.from("notificacoes")
+      .update({ push_enviado_em: new Date().toISOString() })
+      .eq("id", nota.id).is("push_enviado_em", null).select("id");
+    if (!reivindicado?.length) continue;
+    const n = await enviarPara(
+      assinaturas as Assinatura[], "San Seminovos — sua loja",
       "Você tem uma novidade na loja: lead, chat ou lembrete. Toque para ver no painel.",
       nota.cliente_id ? `/painel/crm/${nota.cliente_id}` : "/painel", `nota-${nota.id}`,
     );
+    if (!n) await sb.from("notificacoes").update({ push_enviado_em: null }).eq("id", nota.id);
+    enviados += n;
   }
   return enviados;
 }

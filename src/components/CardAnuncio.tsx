@@ -43,7 +43,7 @@ export default function CardAnuncio({ a, distancia, logado = false }: { a: Card;
             <p className="flex flex-wrap gap-1 pt-0.5">{extras.map((e) => <span key={e} className="selo">{e}</span>)}</p>
           )}
           <p className="truncate pt-0.5 text-[13px] font-medium sm:text-sm">{a.vendedores.nome_publico}</p>
-          {!!a.relevancia?.motivos.length && <p className="truncate text-[12px] text-suave">{a.relevancia.motivos.slice(0, 2).join(" · ")}</p>}
+          {!!a.relevancia?.motivos.length && <p className="line-clamp-2 text-[12px] text-suave">{a.relevancia.motivos.slice(0, 2).join(" · ")}</p>}
         </div>
       </Link>
       <div className="px-3 pb-3 sm:px-4 sm:pb-4">

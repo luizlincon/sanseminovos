@@ -22,11 +22,13 @@ export async function registrarLead(dados: { anuncio: string; tipo: "whatsapp" |
   const { user } = await usuario();
   const d = p.data;
   const identificado = d.aceito && d.nome && d.telefone;
-  await servico().rpc("registrar_lead", {
+  const { error } = await servico().rpc("registrar_lead", {
     p_anuncio: d.anuncio, p_tipo: d.tipo, p_chave_taxa: await chaveTaxa(), p_user: user?.id ?? null,
     p_nome: identificado ? d.nome : null, p_telefone: identificado ? d.telefone : null,
     p_consentimento: identificado ? TEXTO_CONSENTIMENTO : null,
   });
+  if (error) console.error("registrar_lead falhou", error.code);
+  return { ok: !error };
 }
 
 export async function denunciar(anuncio: string, form: FormData) {
