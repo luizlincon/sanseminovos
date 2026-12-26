@@ -223,7 +223,7 @@ describe("qualidade e sinais do anúncio", () => {
     expect(lista).toContain("abaixo da FIPE");
     expect(lista).toContain("duplicado");
     expect(lista).toContain("Pix");
-    expect(sinais({ ...completo, id: "9", vendedor_id: "x", descricao: "Carro revisado" }, [], agora)).toEqual([]);
+    expect(sinais({ ...completo, id: "9", vendedor_id: "x", marca: "Chevrolet", modelo: "Onix", descricao: "Carro revisado" }, [], agora)).toEqual([]);
   });
   it("dica de poucas visitas respeita o período e ficha recusa fracionário", () => {
     const bom = { id: "a", nome: "x", status: "ativo", preco: 50000, fipe_valor: 50000, descricao: 200, total_fotos: 8, visitas: 2, pessoas: 2, fotos: 1, whatsapp: 1, tempo: 40, contatos: 1 };

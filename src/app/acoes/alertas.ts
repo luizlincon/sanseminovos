@@ -38,8 +38,11 @@ export async function alternarAlertaBusca(id: string, alerta: boolean) {
   );
   if (!alerta) {
     // desligou: o que já estava na fila não sai
-    await sb.from("alertas").update({ push_enviado_em: new Date().toISOString() })
-      .eq("user_id", user.id).eq("busca_id", id).is("push_enviado_em", null);
+    await conferir(
+      await sb.from("alertas").update({ push_enviado_em: new Date().toISOString() })
+        .eq("user_id", user.id).eq("busca_id", id).is("push_enviado_em", null),
+      "/alertas",
+    );
   }
   revalidatePath("/alertas");
 }

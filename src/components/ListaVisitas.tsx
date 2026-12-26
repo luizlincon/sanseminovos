@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { remarcarVisita, responderVisita } from "@/app/acoes/visitas";
+import { desfechoVisita, remarcarVisita, responderVisita } from "@/app/acoes/visitas";
 import Botao from "./Botao";
 import QuandoVisita from "./QuandoVisita";
 import { dataHora } from "@/lib/formato";
@@ -51,6 +51,12 @@ export default function ListaVisitas({ itens, daLoja, agora }: { itens: Visita[]
           </details>
         )}
         {viva(v) && (daLoja && v.status === "pendente" ? semResposta("recusar", v, "Recusar") : semResposta("cancelar", v, "Cancelar visita"))}
+        {daLoja && v.status === "confirmada" && !viva(v) && (
+          <div className="flex flex-wrap gap-2">
+            <form action={desfechoVisita.bind(null, v.id, "compareceu")}><Botao className="btn-1">Compareceu</Botao></form>
+            <form action={desfechoVisita.bind(null, v.id, "faltou")}><Botao className="btn-2">Faltou</Botao></form>
+          </div>
+        )}
       </article>
     );
   };

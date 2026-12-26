@@ -4,7 +4,7 @@ export const HORARIOS = Array.from({ length: 21 }, (_, i) => `${String(8 + Math.
 const diaBR = (ms: number) => new Date(ms - 3 * 3600_000).toISOString().slice(0, 10);
 export const janelaDeDatas = (agora = Date.now()) => ({ min: diaBR(agora), max: diaBR(agora + 30 * 86_400_000) });
 
-export const STATUS: Record<string, string> = { pendente: "Aguardando a loja", confirmada: "Confirmada", recusada: "Recusada", cancelada: "Cancelada", expirada: "Venceu sem resposta", realizada: "Horário já passou" };
+export const STATUS: Record<string, string> = { pendente: "Aguardando a loja", confirmada: "Confirmada", recusada: "Recusada", cancelada: "Cancelada", expirada: "Venceu sem resposta", realizada: "Horário já passou — registre o desfecho", compareceu: "Compareceu", faltou: "Faltou" };
 
 const utc = (ms: number) => new Date(ms).toISOString().replace(/[-:]|\.\d{3}/g, "");
 const escapar = (s: string) => s.replace(/[\\;,]/g, "\\$&").replace(/\r?\n/g, "\\n");

@@ -41,3 +41,9 @@ export async function remarcarVisita(id: string, form: FormData) {
   await conferir(await sb.rpc("remarcar_visita", { p_id: z.uuid().parse(id), p_quando: quando }), "/visitas");
   await voltar("/visitas", "Novo horário enviado. A loja vai confirmar.");
 }
+
+export async function desfechoVisita(id: string, desfecho: "compareceu" | "faltou") {
+  const { sb } = await exigirLogin();
+  await conferir(await sb.rpc("registrar_desfecho_visita", { p_id: z.uuid().parse(id), p_desfecho: z.enum(["compareceu", "faltou"]).parse(desfecho) }), "/painel/visitas");
+  await voltar("/painel/visitas", desfecho === "compareceu" ? "Visita registrada como comparecida." : "Falta registrada. O cérebro sugere remarcar na ficha do cliente.");
+}
