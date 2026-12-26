@@ -267,5 +267,9 @@ describe("FIPE do mesmo veículo", () => {
     expect(fipeConfere("Chevrolet", "Onix", "GM - Chevrolet Onix Hatch LT")).toBe(true);
     expect(fipeConfere("Chevrolet", "Onix", "Toyota Corolla GLi")).toBe(false);
     expect(fipeConfere("Toyota", "Corolla", "GM - Chevrolet Onix Hatch")).toBe(false);
+    // formato real da consulta: campos Marca e Modelo juntados pela ação
+    expect(fipeConfere("Volkswagen", "Polo", "VW - VolksWagen Polo 1.0 Flex 12V 5p")).toBe(true);
+    expect(fipeConfere("Chevrolet", "Onix", "GM - Chevrolet ONIX  Lollapalooza 1.0 F.Power 5p Mec.")).toBe(true);
+    expect(fipeConfere("Fiat", "Uno", "Fiat UNO ATTRACTI. Celeb.1.4 EVO F.Flex 8V 2p")).toBe(true);
   });
 });

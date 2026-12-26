@@ -24,8 +24,8 @@ export const marcas = async (tipo: string) => opcoes(await ler(raiz(tipo)));
 export const modelos = async (tipo: string, marca: string) => opcoes((await ler<{ modelos: { codigo: number; nome: string }[] }>(`${raiz(tipo)}/${inteiro(marca)}/modelos`)).modelos);
 export const anos = async (tipo: string, marca: string, modelo: string) => opcoes(await ler(`${raiz(tipo)}/${inteiro(marca)}/modelos/${inteiro(modelo)}/anos`));
 export async function valor(tipo: string, marca: string, modelo: string, ano: string) {
-  const r = await ler<{ Valor: string; Modelo: string; CodigoFipe: string; MesReferencia: string; AnoModelo: number }>(`${raiz(tipo)}/${inteiro(marca)}/modelos/${inteiro(modelo)}/anos/${anoCod(ano)}`);
+  const r = await ler<{ Valor: string; Marca: string; Modelo: string; CodigoFipe: string; MesReferencia: string; AnoModelo: number }>(`${raiz(tipo)}/${inteiro(marca)}/modelos/${inteiro(modelo)}/anos/${anoCod(ano)}`);
   const n = Number(r.Valor.replace(/[^\d,]/g, "").replace(",", "."));
   if (!n) throw new Error("FIPE sem valor");
-  return { valor: n, modelo: r.Modelo, codigo: r.CodigoFipe, mes: r.MesReferencia.trim(), ano: r.AnoModelo };
+  return { valor: n, marca: r.Marca, modelo: r.Modelo, codigo: r.CodigoFipe, mes: r.MesReferencia.trim(), ano: r.AnoModelo };
 }

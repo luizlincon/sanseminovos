@@ -37,7 +37,7 @@ export async function aplicarFipe(id: string, marca: string, modelo: string, ano
   try {
     const r = await fipe.valor(a.tipo, marca, modelo, ano);
     if (r.ano !== a.ano) return { erro: "O ano escolhido é diferente do ano do anúncio." };
-    if (!fipeConfere(a.marca, a.modelo, r.modelo)) return { erro: "Essa FIPE é de outro veículo. Escolha a marca e o modelo deste anúncio." };
+    if (!fipeConfere(a.marca, a.modelo, `${r.marca} ${r.modelo}`)) return { erro: "Essa FIPE é de outro veículo. Escolha a marca e o modelo deste anúncio." };
     const { error } = await servico().from("anuncios").update({ fipe_codigo: r.codigo, fipe_modelo: r.modelo, fipe_valor: r.valor, fipe_mes: r.mes }).eq("id", id);
     if (error) return { erro: "Não foi possível salvar." };
   } catch {
