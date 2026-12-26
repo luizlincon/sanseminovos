@@ -4,7 +4,7 @@ import AtivarPush from "@/components/AtivarPush";
 import Botao from "@/components/Botao";
 import ListaTarefas, { type Tarefa } from "@/components/ListaTarefas";
 import { Temperatura } from "@/components/Assistente";
-import { sugerir, ultimoContato, type ClienteCerebro } from "@/lib/cerebro";
+import { chatPendente, sugerir, ultimoContato, type ClienteCerebro } from "@/lib/cerebro";
 import { ETAPAS } from "@/lib/crm";
 import { dataHora, dinheiro, waLink } from "@/lib/formato";
 import { exigirVendedor } from "@/lib/sessao";
@@ -16,7 +16,7 @@ export default async function Hoje() {
   const fimHoje = new Date(`${new Date(agora - 3 * 3600_000).toISOString().slice(0, 10)}T23:59:59-03:00`).toISOString();
   const [{ data: tarefas }, { data: clientes }, { data: notas }] = await Promise.all([
     sb.from("tarefas_lembretes").select("id, titulo, vence_em, cliente_id, clientes_crm(nome, telefone)").eq("vendedor_id", vendedor.id).eq("status", "aberta").lte("vence_em", fimHoje).order("vence_em").limit(100),
-    sb.from("clientes_crm").select("*, interacoes(criado_em, tipo), tarefas_lembretes(vence_em, status), conversas(ultima_de_vendedor, ultima_em, lida_vendedor_em)").eq("vendedor_id", vendedor.id).limit(1000),
+    sb.from("clientes_crm").select("*, interacoes(criado_em, tipo), tarefas_lembretes(vence_em, titulo, status), conversas(ultima_de_vendedor, ultima_em, lida_vendedor_em), visitas(status, quando)").eq("vendedor_id", vendedor.id).limit(1000),
     sb.from("notificacoes").select("id, texto, cliente_id, criado_em").eq("vendedor_id", vendedor.id).is("lida_em", null).order("criado_em", { ascending: false }).limit(20),
   ]);
   const inicioHoje = new Date(`${new Date(agora - 3 * 3600_000).toISOString().slice(0, 10)}T00:00:00-03:00`).toISOString();
@@ -25,7 +25,7 @@ export default async function Hoje() {
     sb.from("anuncios").select("id", { count: "exact", head: true }).eq("vendedor_id", vendedor.id).eq("status", "ativo"),
   ]);
   const { count: pendentes } = await sb.from("visitas").select("id", { count: "exact", head: true }).eq("vendedor_id", vendedor.id).eq("status", "pendente").gt("quando", new Date(agora).toISOString());
-  type Linha = ClienteCerebro & { id: string; telefone: string; interacoes: { criado_em: string; tipo: string }[]; tarefas_lembretes: { vence_em: string; status: string }[]; conversas: { ultima_de_vendedor: boolean; ultima_em: string }[] };
+  type Linha = ClienteCerebro & { id: string; telefone: string; interacoes: { criado_em: string; tipo: string }[]; tarefas_lembretes: { vence_em: string; titulo: string; status: string }[]; conversas: { ultima_de_vendedor: boolean; ultima_em: string; lida_vendedor_em: string | null }[]; visitas: { status: string; quando: string }[] };
   const fazer = ((clientes ?? []) as unknown as Linha[]).map((c) => ({
     c,
     s: sugerir(c, {
@@ -33,9 +33,11 @@ export default async function Hoje() {
       // o que o próprio vendedor registrou ou enviou
       ultimoContato: ultimoContato(c.interacoes, c.conversas),
       tarefas: c.tarefas_lembretes.filter((t) => t.status === "aberta"),
-      chatPendente: c.conversas.some((x) => !x.ultima_de_vendedor),
+      chatPendente: chatPendente(c.conversas), visitas: c.visitas, interacoes: c.interacoes,
     }),
-  })).filter((x) => x.s).sort((a, b) => b.s!.pontos - a.s!.pontos).slice(0, 8);
+  })).filter((x) => x.s && x.s.pontos > 5);
+  const totalChamar = fazer.length;
+  const topChamar = [...fazer].sort((a, b) => b.s!.pontos - a.s!.pontos).slice(0, 8);
   const aberto = clientes?.filter((c) => c.etapa !== "fechado" && c.etapa !== "perdido") ?? [];
   return (
     <div className="space-y-5">
@@ -51,7 +53,7 @@ export default async function Hoje() {
       <dl className="grid grid-cols-2 gap-3 xl:grid-cols-4">
         {([
           ["Leads novos hoje", String(leadsHoje ?? 0), "/painel/desempenho"],
-          ["Clientes para chamar", String(fazer.length), "/painel/crm"],
+          ["Clientes para chamar", String(totalChamar), "/painel/crm"],
           ["Valor em negociação", dinheiro(aberto.reduce((s, c) => s + Number(c.orcamento ?? 0), 0)), "/painel/crm"],
           ["Anúncios ativos", String(ativos ?? 0), "/painel/anuncios"],
         ] as const).map(([rotulo, valor, href]) => (
@@ -65,12 +67,12 @@ export default async function Hoje() {
       <AtivarPush contexto="Aviso de lead novo, mensagem no chat e lembrete do CRM neste aparelho." />
       <section className="card space-y-3">
         <h2>Quem chamar agora</h2>
-        {!fazer.length && <p className="text-suave">Tudo em dia. Nenhum cliente esperando retorno agora — compartilhe sua loja ou cadastre quem passou no pátio.</p>}
-        {fazer.map(({ c, s }) => (
+        {!topChamar.length && <p className="text-suave">Tudo em dia. Nenhum cliente esperando retorno agora — compartilhe sua loja ou cadastre quem passou no pátio.</p>}
+        {topChamar.map(({ c, s }) => (
           <div key={c.id} className="rounded-2xl border border-linha p-3">
             <Link href={`/painel/crm/${c.id}`} className="block min-h-11">
               <p className="flex items-center justify-between gap-2 font-medium"><span className="truncate">{c.nome}</span><Temperatura t={s!.temperatura} /></p>
-              <p className="text-sm"><strong>{s!.acao}</strong> <span className="text-suave">· {s!.motivo}</span></p>
+              <p className="text-sm"><strong>{s!.acao}</strong> <span className="text-suave">· {s!.motivo}</span>{s!.risco && <span className="selo ml-2 bg-chamada/50">{s!.risco}</span>}</p>
             </Link>
             {s!.mensagem && <a className="btn-zap mt-2" href={waLink(c.telefone, s!.mensagem)} target="_blank" rel="noopener noreferrer">WhatsApp com texto pronto</a>}
           </div>

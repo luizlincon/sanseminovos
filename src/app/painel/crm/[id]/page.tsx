@@ -4,7 +4,7 @@ import * as acao from "@/app/acoes/crm";
 import { cancelarEnvio, enviarMensagem } from "@/app/acoes/whatsapp";
 import { Assistente } from "@/components/Assistente";
 import Botao from "@/components/Botao";
-import { camposFaltando, combinam, sugerir, ultimoContato } from "@/lib/cerebro";
+import { camposFaltando, chatPendente, combinam, sugerir, ultimoContato } from "@/lib/cerebro";
 import FormCliente, { type Cliente } from "@/components/FormCliente";
 import ListaTarefas from "@/components/ListaTarefas";
 import { ETAPAS, INTERACOES, nomeEtapa, TIPOS_TAREFA } from "@/lib/crm";
@@ -29,14 +29,14 @@ export default async function Ficha({ params }: { params: Promise<{ id: string }
   const { data: conexao } = await sb.from("whatsapp_instancias").select("status").eq("vendedor_id", vendedor.id).maybeSingle();
   const agora = new Date().getTime();
   const [{ data: estoque }, { data: chats }] = await Promise.all([
-    sb.from("anuncios").select("id, marca, modelo, ano, preco").eq("vendedor_id", vendedor.id).eq("status", "ativo").limit(500),
-    sb.from("conversas").select("id, ultima_de_vendedor, ultima_em").eq("cliente_id", id).order("ultima_em", { ascending: false }),
+    sb.from("anuncios").select("id, marca, modelo, ano, preco, tipo").eq("vendedor_id", vendedor.id).eq("status", "ativo").limit(500),
+    sb.from("conversas").select("id, ultima_de_vendedor, ultima_em, lida_vendedor_em").eq("cliente_id", id).order("ultima_em", { ascending: false }),
   ]);
   const sugestao = sugerir(c, {
     agora,
     ultimoContato: ultimoContato(inter.data ?? [], chats ?? []),
     tarefas: tarefas.data ?? [],
-    chatPendente: chats?.some((x) => !x.ultima_de_vendedor),
+    chatPendente: chatPendente(chats ?? []), interacoes: inter.data ?? [],
   });
   const linha = [
     ...(inter.data ?? []).map((i) => ({ k: i.id as string, quando: i.criado_em, titulo: INTERACOES[i.tipo], texto: i.resumo })),
@@ -47,7 +47,7 @@ export default async function Ficha({ params }: { params: Promise<{ id: string }
   return (
     <div className="grid gap-4 lg:grid-cols-2">
       <div className="space-y-4">
-        <Assistente s={sugestao} faltando={camposFaltando(c)} carros={combinam(c, estoque ?? [])} telefone={c.telefone} />
+        <Assistente s={sugestao} faltando={camposFaltando(c)} carros={combinam(c, estoque ?? [], ((anuncios.data ?? []) as unknown as { relacao: string; anuncios: { id: string } }[]).map((x) => ({ anuncio_id: x.anuncios.id, relacao: x.relacao })))} telefone={c.telefone} />
         {chats?.[0] && <Link href={`/mensagens/${chats[0].id}`} className="btn-2 w-full">Abrir conversa do chat</Link>}
         <section className="card space-y-3">
           <h1>{c.nome}</h1>
@@ -58,7 +58,9 @@ export default async function Ficha({ params }: { params: Promise<{ id: string }
             ))}
           </div>
           <form action={acao.adicionarEtiqueta.bind(null, c.id)} className="flex gap-2"><input name="nome" placeholder="Etiqueta" aria-label="Nova etiqueta" maxLength={30} className="campo mt-0" /><Botao className="btn-2">Adicionar</Botao></form>
-          <a href={waLink(c.telefone, `Olá, ${c.nome.split(" ")[0]}!`)} target="_blank" rel="noopener noreferrer" className="btn-1 w-full">Abrir WhatsApp</a>
+          {c.opt_out_em
+            ? <p className="rounded-2xl bg-amber-50 p-3 text-sm text-amber-900">Cliente pediu para não receber mensagens. Só fale se ele procurar a loja.</p>
+            : <a href={waLink(c.telefone, `Olá, ${c.nome.split(" ")[0]}!`)} target="_blank" rel="noopener noreferrer" className="btn-1 w-full">Abrir WhatsApp</a>}
           <form action={acao.moverEtapaForm.bind(null, c.id)} className="space-y-2">
             <label className="rotulo">Etapa do funil<select name="etapa" defaultValue={c.etapa} key={c.etapa} className="campo">{ETAPAS.map(([v, t]) => <option key={v} value={v}>{t}</option>)}</select></label>
             <input name="motivo" defaultValue={c.motivo_perda ?? ""} placeholder="Motivo (se perdido)" aria-label="Motivo da perda" className="campo" />

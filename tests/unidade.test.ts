@@ -168,3 +168,40 @@ describe("relevância da vitrine", () => {
       .toBeGreaterThan(pontuar({ ...base, distancia: 60 }, { agora, perto: true }).nota);
   });
 });
+
+import { avaliar, chatPendente } from "../src/lib/cerebro";
+describe("cérebro: intenção, risco e matching", () => {
+  it("lead novo sem resposta nunca é quente, mesmo com orçamento e pagamento", () => {
+    const av = avaliar(c({ orcamento: 80000, pagamento: "financiado", criado_em: ha(10), etapa_desde: ha(10) }), ctx);
+    expect(av.temperatura).not.toBe("quente");
+    expect(av.motivos.some((m) => m.pontos < 0)).toBe(true);
+  });
+  it("proposta parada esfria e gera risco; resposta recente esquenta", () => {
+    const parada = avaliar(c({ etapa: "proposta", orcamento: 80000, pagamento: "avista", ultima_recebida_em: ha(30), criado_em: ha(40) }), ctx);
+    expect(parada.temperatura).toBe("frio");
+    const viva = avaliar(c({ etapa: "proposta", orcamento: 80000, ultima_recebida_em: ha(0) }), ctx);
+    expect(viva.temperatura).toBe("quente");
+    const esfriando = sugerir(c({ etapa: "proposta", orcamento: 80000, ultima_recebida_em: ha(3) }), ctx);
+    expect(esfriando?.risco).toContain("esfriando");
+  });
+  it("anotação não conta como contato e chat lido não é pendente", () => {
+    expect(ultimoContato([{ tipo: "anotacao", criado_em: ha(0) }], [])).toBeUndefined();
+    expect(chatPendente([{ ultima_de_vendedor: false, ultima_em: ha(1), lida_vendedor_em: ha(0) }])).toBe(false);
+    expect(chatPendente([{ ultima_de_vendedor: false, ultima_em: ha(0), lida_vendedor_em: ha(1) }])).toBe(true);
+  });
+  it("visita passada pede desfecho e cliente aberto nunca fica invisível", () => {
+    const s = sugerir(c({ etapa: "visita", ultima_recebida_em: ha(3), ultima_enviada_em: ha(2) }), { ...ctx, visitas: [{ status: "confirmada", quando: ha(1) }] });
+    expect(s?.acao).toContain("desfecho");
+    expect(sugerir(c({ etapa: "conversando", ultima_recebida_em: ha(0) }), ctx)).not.toBeNull();
+  });
+  it("matching não sugere o mais caro nem moto para quem procura carro", () => {
+    const estoque = [
+      { id: "caro", marca: "Toyota", modelo: "Corolla", ano: 2024, preco: 79000, tipo: "carro" },
+      { id: "moto", marca: "Honda", modelo: "CG", ano: 2024, preco: 20000, tipo: "moto" },
+      { id: "onix", marca: "Chevrolet", modelo: "Onix", ano: 2021, preco: 68000, tipo: "carro" },
+    ];
+    const r = combinam({ ...c({ orcamento: 80000 }), tipo: "carro" }, estoque);
+    expect(r.map((a) => a.id)).toEqual(["onix"]);
+    expect(r[0].motivos.join(" ")).toContain("mesmo modelo");
+  });
+});
