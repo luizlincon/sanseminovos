@@ -160,7 +160,7 @@ await passo("financiamento e refinanciamento", async () => {
 
 await passo("busca sem acento", async () => {
   await visitante.goto(`${BASE}/?q=aguas claras`);
-  await ver(visitante, "1 resultado");
+  await ver(visitante, "1 oferta");
 });
 
 await passo("raio em km pela localização", async () => {
@@ -170,16 +170,16 @@ await passo("raio em km pela localização", async () => {
   await p.waitForURL(/perto=/);
   await ver(p, /km de você/);
   await p.getByRole("group", { name: "Raio de busca" }).getByRole("link", { name: "5 km", exact: true }).click();
-  await ver(p, "2 resultados");
+  await ver(p, "2 ofertas");
   await p.getByRole("group", { name: "Raio de busca" }).getByRole("link", { name: "300 km" }).click();
-  await ver(p, "4 resultados");
+  await ver(p, "4 ofertas");
   await foto(p, "raio");
   // o raio combinado com cada filtro e cada ordenação
   const base = "/?perto=-15.83,-48.06&raio=300";
   for (const q of ["ordem=menor", "ordem=maior", "ordem=km", "ordem=ano", "ordem=distancia", "tipo=carro", "marca=Fiat", "cidade=Gama", "vendedor=loja", "de=1000&ate=999999", "anode=2000&anoate=2030&km=500000", "q=onix", "pagina=2"]) {
     const r = await p.goto(`${BASE}${base}&${q}`);
     afirmar(r.status() === 200, q + " respondeu " + r.status());
-    await ver(p, /\d+ resultado/);
+    await ver(p, /\d+ oferta/);
   }
   await p.goto(BASE + base);
   await botao(p, "Perto de mim").click();
@@ -244,10 +244,10 @@ await passo("comprador: favoritar, compartilhar, pedir simulação e chamar no c
 const lojista = await pessoa();
 await passo("chat: lojista responde, comprador recebe sem recarregar, ficha aponta próximo passo", async () => {
   await login(lojista, "loja@demo.test");
-  await ver(lojista, "O que fazer agora");
+  await ver(lojista, "Quem chamar agora");
   await ver(lojista, "Responder no chat");
   await foto(lojista, "cerebro");
-  await lojista.getByRole("navigation", { name: "Painel" }).getByRole("link", { name: "Chat" }).click();
+  await lojista.getByRole("navigation", { name: "Painel do vendedor" }).getByRole("link", { name: /Chat/ }).click();
   await ver(lojista, "Nova");
   await lojista.locator('main a[href^="/mensagens/"]').filter({ hasText: "Paula" }).click();
   await lojista.getByLabel("Mensagem").fill(`Disponível sim, Paula ${run}`);
@@ -525,6 +525,7 @@ await passo("admin: referência de preço e banimento de vendedor", async () => 
 
 await passo("sair encerra a sessão", async () => {
   await lojista.goto(`${BASE}/painel`);
+  await lojista.locator("summary", { hasText: "Mais" }).click();
   await botao(lojista, "Sair").click();
   await lojista.waitForTimeout(1500);
   await lojista.goto(`${BASE}/painel`);

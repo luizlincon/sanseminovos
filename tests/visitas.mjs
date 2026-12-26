@@ -73,7 +73,7 @@ try {
   await tela(c, "visitas-comprador-320");
 
   await loja.goto(`${BASE}/painel`);
-  await loja.getByRole("link", { name: /Visitas \(1 a confirmar\)/ }).click();
+  await loja.getByRole("link", { name: "Confirmar agora" }).click();
   await ver(loja, "Aguardando você");
   await ver(loja, "Vera");
   await botao(loja, "Confirmar visita").click();

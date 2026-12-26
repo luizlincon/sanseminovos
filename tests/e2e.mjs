@@ -51,30 +51,30 @@ async function login(p, email, senha) {
 const comprador = await pessoa();
 await passo("busca, filtros, contador e limpar", async () => {
   await comprador.goto(BASE);
-  await ver(comprador, /\d+ resultados/);
+  await ver(comprador, /\d+ ofertas/);
   await foto(comprador, "01-busca");
   await comprador.getByRole("link", { name: "Motos" }).click();
-  await ver(comprador, "1 resultado");
+  await ver(comprador, "1 oferta");
   await comprador.getByRole("link", { name: "Todos" }).click();
-  await ver(comprador, /[2-9] resultados/);
+  await ver(comprador, /[2-9] ofertas/);
   await comprador.getByText("Filtros e ordenação").click();
-  await comprador.getByLabel("Preço máximo").fill("30000");
-  await comprador.getByLabel("Ano mínimo").fill("2020");
-  await botao(comprador, "Aplicar").click();
-  await ver(comprador, "1 resultado");
+  await comprador.locator("details").getByLabel("Preço máximo").fill("30000");
+  await comprador.locator("details").getByLabel("Ano mínimo").fill("2020");
+  await botao(comprador.locator("details"), "Aplicar").click();
+  await ver(comprador, "1 oferta");
   await comprador.goto(`${BASE}/?q=onix`);
-  await ver(comprador, "1 resultado");
+  await ver(comprador, "1 oferta");
   await comprador.goto(`${BASE}/?q=${encodeURIComponent("),status.eq.rascunho")}`);
-  await ver(comprador, /resultado/);
+  await ver(comprador, /oferta/);
   await comprador.goto(`${BASE}/?marca=Fiat&cidade=Gama`);
-  await ver(comprador, "1 resultado");
+  await ver(comprador, "1 oferta");
   await comprador.getByRole("link", { name: "limpar filtros" }).click();
-  await ver(comprador, /[2-9]\d* resultados/);
+  await ver(comprador, /[2-9]\d* ofertas/);
 });
 
 await passo("anúncio, galeria, WhatsApp com mensagem pronta e lead identificado", async () => {
   await comprador.goto(`${BASE}/?q=onix`);
-  await comprador.getByRole("link", { name: /Onix/ }).click();
+  await comprador.locator('a[href^="/anuncio/"]').first().click();
   await ver(comprador, "Nunca pague sinal sem ver o veículo.");
   const href = await comprador.getByRole("link", { name: "Chamar no WhatsApp" }).getAttribute("href");
   if (!/wa\.me\/5561900000000\?text=.*c%C3%B3d/.test(href)) throw new Error("link do WhatsApp errado: " + href);
@@ -91,7 +91,7 @@ await passo("anúncio, galeria, WhatsApp com mensagem pronta e lead identificado
 });
 
 await passo("perfil da loja lista o estoque ativo", async () => {
-  await comprador.getByRole("link", { name: /Loja Exemplo/ }).click();
+  await comprador.locator("a[data-loja]").click();
   await ver(comprador, "4 veículos no estoque");
   await foto(comprador, "03-loja");
 });
@@ -104,7 +104,7 @@ await passo("rota protegida manda para o login", async () => {
 const lojista = await pessoa();
 await passo("lojista: cliente, funil, interação, lembrete, etiqueta e busca", async () => {
   await login(lojista, "loja@demo.test", "demo-local-123");
-  await ver(lojista, "Para hoje");
+  await ver(lojista, "Quem chamar agora");
   await lojista.goto(`${BASE}/painel/crm`);
   await ver(lojista, `Carla Teste ${run}`);
   await lojista.getByRole("link", { name: "Novo cliente" }).click();
@@ -228,7 +228,7 @@ await passo("autônomo: cadastro, aprovação no admin e selo", async () => {
   await ver(admin, "Decisão registrada.");
   await foto(admin, "09-admin");
   await auto.goto(`${BASE}/painel`);
-  await ver(auto, `Olá, Autônomo ${run}`);
+  await ver(auto, `Hoje na Autônomo ${run}`);
   if (await auto.getByText("Verificação em análise").count()) throw new Error("continua pendente");
 });
 
@@ -237,7 +237,7 @@ await passo("admin remove anúncio denunciado e ele some da busca", async () => 
   await botao(admin, "Procede: remover anúncio").click();
   await ver(admin, "Denúncias (0)");
   await comprador.goto(`${BASE}/?q=onix`);
-  await ver(comprador, "0 resultados");
+  await ver(comprador, "0 ofertas");
   await foto(comprador, "10-vazio");
 });
 
@@ -267,7 +267,7 @@ await passo("recuperação de senha pelo e-mail", async () => {
 await passo("layout no computador", async () => {
   const d = await pessoa(1280);
   await d.goto(BASE);
-  await ver(d, /resultados/);
+  await ver(d, /ofertas/);
   await foto(d, "11-busca-desktop");
 });
 
