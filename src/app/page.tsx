@@ -182,13 +182,19 @@ export default async function Busca({ searchParams }: { searchParams: Promise<Fi
               {destaque && <div className="sm:hidden"><CardAnuncio a={destaque} logado={marcados.logado} /></div>}
               {grade.map((a) => <CardAnuncio key={a.id} a={a} distancia={a.distancia} logado={marcados.logado} />)}
             </div>
-          ) : !destaque && (
+          ) : !destaque && (limpo ? (
+            <div className="card py-12 text-center">
+              <h2>Ainda não há anúncios</h2>
+              <p className="mt-2 text-suave">Tem um carro ou moto para vender? Seja o primeiro a anunciar.</p>
+              <Link href="/painel/anuncios/novo" className="btn-1 mt-4">Anunciar meu veículo</Link>
+            </div>
+          ) : (
             <div className="card py-12 text-center">
               <h2>Nada por aqui ainda</h2>
               <p className="mt-2 text-suave">Tente outro modelo, aumente a faixa de preço ou veja tudo o que está no pátio.</p>
               <Link href="/" className="btn-1 mt-4">Ver todos os anúncios</Link>
             </div>
-          )}
+          ))}
           {paginas > 1 && (
             <nav className="mt-8 flex items-center justify-center gap-3" aria-label="Páginas">
               {pagina > 1 && <Link className="btn-2" href={url({ pagina: String(pagina - 1) })}>Anterior</Link>}
